@@ -12,6 +12,9 @@ dist
 dist-ssr
 *.local
 
+# Raw scroll-frame source stills (270 x ~1MB PNGs) — processed output lives in public/frames/
+Home-Page-Section/
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

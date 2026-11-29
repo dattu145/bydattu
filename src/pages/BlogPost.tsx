@@ -1,3 +1,4 @@
+import type { JSX } from 'react';
 import { motion } from 'framer-motion';
 import { ArrowLeft, ArrowRight, Clock, Calendar, Tag } from 'lucide-react';
 import { Link, useParams, Navigate } from 'react-router-dom';

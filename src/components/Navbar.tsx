@@ -1,15 +1,13 @@
 import { useState, useEffect } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { Menu, X, Sun, Moon, ArrowUpRight, Twitter, Linkedin, Github } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import logoDark  from '../assets/buzcalllogo.png';
-import logoLight from '../assets/buzcallLogoWhite.png';
+import Logo from './Logo';
 
 const Navbar = ({ theme, toggleTheme }: { theme: string; toggleTheme: () => void }) => {
     const [isOpen, setIsOpen] = useState(false);
     const [scrolled, setScrolled] = useState(false);
     const location = useLocation();
-    const navigate = useNavigate();
 
     useEffect(() => {
         const handleScroll = () => setScrolled(window.scrollY > 20);
@@ -27,15 +25,14 @@ const Navbar = ({ theme, toggleTheme }: { theme: string; toggleTheme: () => void
     }, [isOpen]);
 
     const navLinks = [
-        { name: 'Home',            path: '/'                               },
-        { name: 'AI Receptionist', path: '/services/ai-voice-receptionist' },
-        { name: 'Pricing',         path: '/pricing'                        },
-        { name: 'Blog',            path: '/blog'                           },
-        { name: 'About',           path: '/about'                          },
-        { name: 'Contact',         path: '/contact'                        },
+        { name: 'Home',     path: '/'         },
+        { name: 'Services', path: '/services' },
+        { name: 'Blog',     path: '/blog'     },
+        { name: 'About',    path: '/about'    },
+        { name: 'Contact',  path: '/contact'  },
     ];
 
-    const desktopLinks = navLinks.slice(0, 5); // Home → About
+    const desktopLinks = navLinks;
     const isActive = (path: string) => location.pathname === path;
 
     return (
@@ -45,17 +42,9 @@ const Navbar = ({ theme, toggleTheme }: { theme: string; toggleTheme: () => void
 
                     {/* Logo */}
                     <Link to="/" className="flex items-center gap-2 group">
-                        <motion.div
-                            whileHover={{ scale: 1.05 }}
-                            transition={{ duration: 0.4 }}
-                            className="flex items-center justify-center w-12 h-12 sm:w-16 sm:h-16 md:w-20 md:h-20 rounded-xl relative z-10 shrink-0"
-                        >
-                            <img src={logoDark}  alt="Buzcall Logo" className="w-full h-full object-contain rounded-xl hide-in-light" />
-                            <img src={logoLight} alt="Buzcall Logo" className="w-full h-full object-contain rounded-xl show-in-light" />
+                        <motion.div whileHover={{ scale: 1.03 }} transition={{ duration: 0.4 }}>
+                            <Logo className="text-lg sm:text-xl md:text-2xl" />
                         </motion.div>
-                        <span className="-ml-3 sm:-ml-4 md:-ml-5 text-base sm:text-lg md:text-xl tracking-wide text-brand-text" style={{ fontFamily: "'Red Hat Display', sans-serif", fontWeight: 800 }}>
-                            Buz<span style={{ display: 'inline-block', transform: 'scaleX(-1)' }}>c</span>all
-                        </span>
                     </Link>
 
                     {/* Desktop Nav */}

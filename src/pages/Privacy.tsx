@@ -158,7 +158,7 @@ const Privacy = () => {
                         Privacy <span className="text-accent-blue">Policy</span>
                     </h1>
                     <p className="text-brand-text-muted text-base leading-relaxed max-w-2xl">
-                        This Privacy Policy explains how Buzcall ("we", "our", "us") collects, uses, stores, and protects your personal information and call data when you use our AI Voice Receptionist services.
+                        This Privacy Policy explains how Devlio ("we", "our", "us") collects, uses, stores, and protects your personal information and call data when you use our AI Voice Receptionist services.
                     </p>
 
                     {/* Meta info */}

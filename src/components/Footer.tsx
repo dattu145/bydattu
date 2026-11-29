@@ -1,8 +1,8 @@
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { LucideTwitter, LucideLinkedin, LucideGithub, Mail, Phone, ArrowRight } from "lucide-react";
-import logoDark  from "../assets/buzcalllogo.png";
-import logoLight from "../assets/buzcallLogoWhite.png";
+import Logo from "./Logo";
+import { BRAND } from "../config/brand";
 
 const Footer = () => {
   return (
@@ -22,14 +22,14 @@ const Footer = () => {
           style={{ backdropFilter: "blur(12px)" }}
         >
           <div>
-            <p className="text-base sm:text-lg font-bold text-brand-text mb-1">Ready to stop missing calls?</p>
-            <p className="text-brand-text-muted text-sm">Get your AI receptionist live in 3–5 business days.</p>
+            <p className="text-base sm:text-lg font-bold text-brand-text mb-1">Have a project in mind?</p>
+            <p className="text-brand-text-muted text-sm">Let's talk about what you're building — no pricing menus, just a real conversation.</p>
           </div>
           <Link
             to="/contact"
             className="btn-primary shrink-0 py-3 px-7 text-sm shadow-[0_0_20px_rgba(0,240,255,0.2)] flex items-center gap-2 whitespace-nowrap w-full sm:w-auto justify-center"
           >
-            Book Free Demo <ArrowRight className="w-4 h-4" />
+            Book a Call <ArrowRight className="w-4 h-4" />
           </Link>
         </motion.div>
 
@@ -39,24 +39,13 @@ const Footer = () => {
           {/* Brand column */}
           <div className="col-span-2">
             <Link to="/" className="flex items-center gap-2 group mb-5">
-              <motion.div
-                whileHover={{ scale: 1.05 }}
-                transition={{ duration: 0.4 }}
-                className="flex items-center justify-center w-14 h-14 rounded-xl relative z-10 shrink-0"
-              >
-                <img src={logoDark}  alt="BUZCALL Logo" className="w-full h-full object-contain rounded-xl hide-in-light" />
-                <img src={logoLight} alt="BUZCALL Logo" className="w-full h-full object-contain rounded-xl show-in-light" />
+              <motion.div whileHover={{ scale: 1.03 }} transition={{ duration: 0.4 }}>
+                <Logo className="text-xl" />
               </motion.div>
-              <span
-                className="-ml-3 text-xl tracking-wide text-brand-text"
-                style={{ fontFamily: "'Red Hat Display', sans-serif", fontWeight: 800 }}
-              >
-                Buz<span style={{ display: 'inline-block', transform: 'scaleX(-1)' }}>c</span>all
-              </span>
             </Link>
 
             <p className="text-brand-text-muted text-sm max-w-xs mb-6 leading-relaxed">
-              AI-powered voice receptionist that answers every call, books appointments, and captures leads — 24/7, so you never miss a customer.
+              {BRAND.tagline}
             </p>
 
             <div className="space-y-2 mb-6">
@@ -96,9 +85,7 @@ const Footer = () => {
             <ul className="flex flex-col gap-3">
               {[
                 { label: "About Us", to: "/about" },
-                { label: "AI Receptionist", to: "/services/ai-voice-receptionist" },
                 { label: "All Services", to: "/services" },
-                { label: "Pricing", to: "/pricing" },
                 { label: "Blog", to: "/blog" },
               ].map(({ label, to }) => (
                 <li key={label}>
@@ -132,7 +119,7 @@ const Footer = () => {
         {/* Bottom bar */}
         <div className="border-t border-brand-border pt-7 flex flex-col sm:flex-row justify-between items-center gap-3">
           <p className="text-brand-text-muted text-xs">
-            &copy; {new Date().getFullYear()} Buzcall. All rights reserved.
+            &copy; {new Date().getFullYear()} {BRAND.name}. All rights reserved.
           </p>
           <p className="text-brand-text-muted/40 text-xs">Built with ❤️ for Indian businesses</p>
         </div>

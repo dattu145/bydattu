@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { Target, Zap, Shield, Cpu, Bot, Phone, Mail, Globe, ArrowRight, Check, Users, Star, MessageSquare, ChevronRight } from 'lucide-react';
+import { Target, Zap, Shield, Cpu, Phone, ArrowRight, Check, ChevronRight, Globe, ShoppingBag, Puzzle, Terminal, BrainCircuit } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 const fadeUp = (delay = 0) => ({
@@ -49,7 +49,7 @@ const About = () => {
                         </div>
 
                         <motion.p initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.5 }} className="text-brand-text-muted text-base md:text-lg leading-relaxed max-w-lg mb-10">
-                            Buzcall is an AI automation agency. We build intelligent systems that handle your front desk — so you never miss a call, appointment, or customer again.
+                            Devlio is an AI automation agency. We build intelligent systems that handle your front desk — so you never miss a call, appointment, or customer again.
                         </motion.p>
 
                         <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.65 }} className="flex flex-wrap gap-4 mb-12">
@@ -149,7 +149,7 @@ const About = () => {
                             <div className="h-px w-10 bg-accent-blue" />
                             <span className="text-accent-blue text-[11px] font-black uppercase tracking-[0.25em]">Our Story</span>
                         </div>
-                        <span className="text-[11px] font-bold uppercase tracking-widest text-brand-text-muted/40">Buzcall · Est. 2024</span>
+                        <span className="text-[11px] font-bold uppercase tracking-widest text-brand-text-muted/40">Devlio · Est. 2024</span>
                     </motion.div>
 
                     <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16">
@@ -186,7 +186,7 @@ const About = () => {
 
                             <div className="space-y-4 text-brand-text-muted leading-relaxed text-sm sm:text-base mb-8">
                                 <p>It started simply: seeing smart business owners drowning in mundane tasks — missing client inquiries, spending weekends organizing CRMs, losing revenue to unanswered calls at 9 PM.</p>
-                                <p>I built Buzcall to give every clinic, law firm, and salon the same unfair advantage that large corporations have — an intelligent front desk that never sleeps, never forgets, and never puts anyone on hold.</p>
+                                <p>I built Devlio to give every clinic, law firm, and salon the same unfair advantage that large corporations have — an intelligent front desk that never sleeps, never forgets, and never puts anyone on hold.</p>
                                 <p>Today, every product we ship is measured against one question: <span className="text-brand-text font-semibold">does it make money, save time, or reduce stress?</span> If not, we don't build it.</p>
                             </div>
 
@@ -259,23 +259,23 @@ const About = () => {
                     {/* Smaller product cards */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
                         {[
-                            { icon: Mail,         title: "Email Automation",  badge: "Q3 2025", blue: false },
-                            { icon: Target,       title: "Lead Funnels",      badge: "Q3 2025", blue: true  },
-                            { icon: MessageSquare,title: "AI Chatbots",        badge: "Q4 2025", blue: false },
-                            { icon: Zap,          title: "CRM Automation",    badge: "Q1 2026", blue: true  },
-                            { icon: Bot,          title: "Custom AI Dev",     badge: "Ongoing", blue: false },
-                        ].map(({ icon: Icon, title, badge, blue }, idx) => (
-                            <motion.div key={title} {...fadeUp(idx * 0.06 + 0.2)}
-                                className="glass-card flex flex-col gap-3 group hover:border-accent-blue/35 transition-all duration-300">
-                                <div className="flex items-start justify-between">
-                                    <div className={`w-9 h-9 rounded-xl flex items-center justify-center border ${blue ? 'bg-accent-blue/10 border-accent-blue/20' : 'bg-accent-purple/10 border-accent-purple/20'}`}>
-                                        <Icon className={`w-4 h-4 ${blue ? 'text-accent-blue' : 'text-accent-purple'}`} />
+                            { icon: Globe,        title: "Website Development", to: "/services/website-development", blue: false },
+                            { icon: ShoppingBag,  title: "Shopify Development", to: "/services/shopify-development",  blue: true  },
+                            { icon: Puzzle,       title: "Custom Development",  to: "/services/custom-development",   blue: false },
+                            { icon: Terminal,     title: "Software Development",to: "/services/software-development", blue: true  },
+                            { icon: BrainCircuit, title: "AI Solutions",        to: "/services/ai-solutions",         blue: false },
+                        ].map(({ icon: Icon, title, to, blue }, idx) => (
+                            <motion.div key={title} {...fadeUp(idx * 0.06 + 0.2)}>
+                                <Link to={to}
+                                    className="glass-card flex flex-col gap-3 group hover:border-accent-blue/35 transition-all duration-300 h-full">
+                                    <div className="flex items-start justify-between">
+                                        <div className={`w-9 h-9 rounded-xl flex items-center justify-center border ${blue ? 'bg-accent-blue/10 border-accent-blue/20' : 'bg-accent-purple/10 border-accent-purple/20'}`}>
+                                            <Icon className={`w-4 h-4 ${blue ? 'text-accent-blue' : 'text-accent-purple'}`} />
+                                        </div>
+                                        <ArrowRight className="w-3.5 h-3.5 text-brand-text-muted/40 group-hover:text-accent-blue group-hover:translate-x-0.5 transition-all" />
                                     </div>
-                                    <span className={`text-[9px] font-bold uppercase tracking-widest border rounded-full px-2 py-0.5 ${blue ? 'text-accent-blue border-accent-blue/25 bg-accent-blue/8' : 'text-accent-purple border-accent-purple/25 bg-accent-purple/8'}`}>
-                                        {badge}
-                                    </span>
-                                </div>
-                                <h3 className="text-xs sm:text-sm font-bold text-brand-text leading-snug group-hover:text-accent-blue transition-colors">{title}</h3>
+                                    <h3 className="text-xs sm:text-sm font-bold text-brand-text leading-snug group-hover:text-accent-blue transition-colors">{title}</h3>
+                                </Link>
                             </motion.div>
                         ))}
                     </div>

@@ -1,17 +1,10 @@
-import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Mail, MessageSquare, MapPin, ArrowRight } from 'lucide-react';
-import FallingText from '../components/FallingText';
 
 const fieldClass =
     'w-full bg-brand-glass border border-brand-border hover:border-accent-blue/40 rounded-xl px-4 py-3.5 text-brand-text placeholder:text-brand-text-muted/50 focus:outline-none focus:ring-2 focus:ring-accent-blue/30 focus:border-accent-blue/50 transition-all';
 
 const Contact = () => {
-    // When any input is focused, also fire the FallingText
-    const [formFocused, setFormFocused] = useState(false);
-
-    const handleFocus = () => { if (!formFocused) setFormFocused(true); };
-
     return (
         <div className="flex flex-col lg:flex-row min-h-screen">
 
@@ -83,29 +76,19 @@ const Contact = () => {
                     </motion.div>
                 </div>
 
-                {/* ── Bottom: FallingText — hover OR form focus triggers ── */}
+                {/* ── Bottom: capability strip ── */}
                 <motion.div
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     transition={{ delay: 0.8 }}
                     className="relative z-10 mt-6 lg:mt-0"
-                    style={{ height: 'clamp(140px, 22vh, 220px)' }}
                 >
-                    <p className="text-[9px] font-black uppercase tracking-[0.2em] text-white/45 mb-2">
-                        ↑ hover to interact
+                    <p className="text-sm sm:text-base leading-relaxed text-white/70" style={{ fontSize: 'clamp(0.72rem, 1.5vw, 0.9rem)' }}>
+                        <span className="font-black text-white">Websites.</span>{" "}
+                        <span className="font-black text-white">Shopify.</span>{" "}
+                        Custom software.{" "}
+                        <span className="font-black text-white">AI</span> receptionists, chatbots, automation — whatever you're building, we build it and price it fairly.
                     </p>
-                    <FallingText
-                        text="Every Call Answered 24/7 AI Receptionist HIPAA Compliant Appointment Booking Lead Capture Zero Missed Calls Fully Managed"
-                        highlightWords={["Every", "24/7", "HIPAA", "Zero", "Fully"]}
-                        highlightClass="word-highlighted"
-                        trigger="hover"
-                        forceStart={formFocused}
-                        backgroundColor="transparent"
-                        wireframes={false}
-                        gravity={0.65}
-                        fontSize="clamp(0.72rem, 1.5vw, 0.9rem)"
-                        mouseConstraintStiffness={0.3}
-                    />
                 </motion.div>
             </div>
 
@@ -136,7 +119,7 @@ const Contact = () => {
                             ].map(f => (
                                 <div key={f.label}>
                                     <label className="block text-[10px] font-black uppercase tracking-widest text-brand-text-muted/60 mb-2">{f.label}</label>
-                                    <input type={f.type} required className={fieldClass} placeholder={f.ph} onFocus={handleFocus} />
+                                    <input type={f.type} required className={fieldClass} placeholder={f.ph} />
                                 </div>
                             ))}
                         </div>
@@ -161,7 +144,7 @@ const Contact = () => {
                             ].map(s => (
                                 <div key={s.label}>
                                     <label className="block text-[10px] font-black uppercase tracking-widest text-brand-text-muted/60 mb-2">{s.label}</label>
-                                    <select required className="w-full bg-brand-glass border border-brand-border hover:border-accent-blue/40 rounded-xl px-4 py-3.5 text-brand-text focus:outline-none focus:ring-2 focus:ring-accent-blue/30 transition-all appearance-none cursor-pointer" onFocus={handleFocus}>
+                                    <select required className="w-full bg-brand-glass border border-brand-border hover:border-accent-blue/40 rounded-xl px-4 py-3.5 text-brand-text focus:outline-none focus:ring-2 focus:ring-accent-blue/30 transition-all appearance-none cursor-pointer">
                                         <option value="">Select…</option>
                                         {s.opts.map(o => <option key={o} className="bg-brand-bg text-brand-text">{o}</option>)}
                                     </select>
@@ -182,7 +165,7 @@ const Contact = () => {
                             required
                             className={`${fieldClass} resize-none`}
                             placeholder="e.g. We miss calls after hours and want an AI that books appointments automatically…"
-                            onFocus={handleFocus}
+                           
                         />
                     </div>
 

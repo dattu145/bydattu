@@ -20,7 +20,7 @@ const sections = [
         content: [
             {
                 subtitle: "AI Voice Receptionist",
-                text: "Buzcall provides an AI-powered voice receptionist service that answers inbound telephone calls, books appointments, captures leads, and responds to caller enquiries on behalf of your business, 24 hours a day, 7 days a week.",
+                text: "Devlio provides an AI-powered voice receptionist service that answers inbound telephone calls, books appointments, captures leads, and responds to caller enquiries on behalf of your business, 24 hours a day, 7 days a week.",
             },
             {
                 subtitle: "Service Configuration",
@@ -37,7 +37,7 @@ const sections = [
         content: [
             {
                 subtitle: "Plans and Fees",
-                text: "The Service is offered on a subscription basis with a one-time setup fee and a recurring monthly platform fee. Details of applicable fees are set out in your service agreement or the pricing page on our website.",
+                text: "The Service is offered on a subscription basis with a one-time setup fee and a recurring monthly platform fee. Applicable fees are custom-quoted for your project and set out in your service agreement.",
             },
             {
                 subtitle: "Overage Charges",
@@ -105,7 +105,7 @@ const sections = [
         content: [
             {
                 subtitle: "Our IP",
-                text: "All software, AI models, algorithms, scripts, and systems developed by Buzcall remain our exclusive intellectual property. You receive a limited, non-transferable licence to use the Service during the term of your subscription.",
+                text: "All software, AI models, algorithms, scripts, and systems developed by Devlio remain our exclusive intellectual property. You receive a limited, non-transferable licence to use the Service during the term of your subscription.",
             },
             {
                 subtitle: "Your Data",
@@ -139,7 +139,7 @@ const sections = [
         content: [
             {
                 subtitle: "Your Indemnity",
-                text: "You agree to indemnify and hold harmless Buzcall and its employees, contractors, and directors from any claims, damages, or expenses (including legal fees) arising from your use of the Service, violation of these Terms, or infringement of any third-party rights.",
+                text: "You agree to indemnify and hold harmless Devlio and its employees, contractors, and directors from any claims, damages, or expenses (including legal fees) arising from your use of the Service, violation of these Terms, or infringement of any third-party rights.",
             },
         ],
     },
@@ -179,7 +179,7 @@ const sections = [
         content: [
             {
                 subtitle: "Legal Enquiries",
-                text: "For any questions regarding these Terms and Conditions, please contact us at maikusai@gmail.com or +91 800 899 8312. Buzcall is operated from Hyderabad, Telangana, India.",
+                text: "For any questions regarding these Terms and Conditions, please contact us at maikusai@gmail.com or +91 800 899 8312. Devlio is operated from Hyderabad, Telangana, India.",
             },
         ],
     },
@@ -205,7 +205,7 @@ const Terms = () => {
                         Terms &amp; <span className="text-accent-blue">Conditions</span>
                     </h1>
                     <p className="text-brand-text-muted text-base leading-relaxed max-w-2xl">
-                        These Terms and Conditions govern your access to and use of Buzcall's AI Voice Receptionist services. Please read them carefully before engaging our services.
+                        These Terms and Conditions govern your access to and use of Devlio's AI Voice Receptionist services. Please read them carefully before engaging our services.
                     </p>
 
                     {/* Meta info */}

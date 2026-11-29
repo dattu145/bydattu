@@ -61,7 +61,11 @@
   }
 
   body {
-    @apply bg-brand-bg text-brand-text font-sans antialiased selection:bg-accent-blue/30 transition-colors duration-500;
+    @apply bg-brand-bg text-brand-text font-sans antialiased selection:bg-accent-blue/30 transition-colors duration-500 leading-relaxed;
+  }
+
+  h1, h2, h3 {
+    @apply leading-tight tracking-tight;
   }
 }
 
@@ -82,11 +86,11 @@
 
   .text-gradient {
     @apply bg-clip-text text-transparent;
-    background-image: linear-gradient(to right, #00f0ff, #e5dbf9);
+    background-image: linear-gradient(to right, var(--theme-accent-blue), #e5dbf9);
   }
 
   .light .text-gradient {
-    background-image: linear-gradient(to right, #4c33d6, #7c3aed);
+    background-image: linear-gradient(to right, var(--theme-accent-blue), var(--theme-accent-purple));
   }
 
   /* Theme-aware button — no hardcoded dark bg */
@@ -127,12 +131,12 @@
     background: #07040f; /* dark mode: deep dark */
   }
   .light .contact-left-panel {
-    background: #4c33d6; /* light mode: brand purple */
+    background: var(--theme-accent-blue); /* light mode: brand purple */
   }
 
   /* "Talk." text — visible on both panel colors */
   .contact-talk-color {
-    color: #00f0ff; /* dark mode: cyan */
+    color: var(--theme-accent-blue); /* dark mode: cyan */
   }
   .light .contact-talk-color {
     color: rgba(255, 255, 255, 0.92); /* light mode: white on purple */

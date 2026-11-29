@@ -1,31 +1,38 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
-import Home from './pages/Home';
-import Services from './pages/Services';
-import About from './pages/About';
-import Contact from './pages/Contact';
-import Blog from './pages/Blog';
-import AIEmailAutomation from './forms/AIEmailAutomation';
-import LeadGenerationSystems from './forms/LeadGenerationSystems';
-import AIChatbots from './forms/AIChatbots';
-import SocialMediaAutomation from './forms/SocialMediaAutomation';
-import AutomationWorkflows from './forms/AutomationWorkflows';
-import CustomAIDevelopment from './forms/CustomAIDevelopment';
-import AIVoiceReceptionist from './forms/AIVoiceReceptionist';
-import Pricing from './pages/Pricing';
-import Privacy from './pages/Privacy';
-import Terms from './pages/Terms';
-import BlogPost from './pages/BlogPost';
+import RouteLoader from './components/RouteLoader';
+import { SmoothScrollProvider, useLenis } from './providers/SmoothScrollProvider';
+import { BRAND } from './config/brand';
+
+const Home = lazy(() => import('./pages/Home'));
+const Services = lazy(() => import('./pages/Services'));
+const About = lazy(() => import('./pages/About'));
+const Contact = lazy(() => import('./pages/Contact'));
+const Blog = lazy(() => import('./pages/Blog'));
+const AIVoiceReceptionist = lazy(() => import('./forms/AIVoiceReceptionist'));
+const AISolutionsHub = lazy(() => import('./forms/AISolutionsHub'));
+const WebsiteDevelopment = lazy(() => import('./forms/WebsiteDevelopment'));
+const ShopifyDevelopment = lazy(() => import('./forms/ShopifyDevelopment'));
+const CustomDevelopment = lazy(() => import('./forms/CustomDevelopment'));
+const SoftwareDevelopment = lazy(() => import('./forms/SoftwareDevelopment'));
+const Privacy = lazy(() => import('./pages/Privacy'));
+const Terms = lazy(() => import('./pages/Terms'));
+const BlogPost = lazy(() => import('./pages/BlogPost'));
 
 function ScrollToTop() {
   const { pathname } = useLocation();
+  const lenis = useLenis();
 
   useEffect(() => {
-    window.scrollTo(0, 0);
-  }, [pathname]);
+    if (lenis) {
+      lenis.scrollTo(0, { immediate: true });
+    } else {
+      window.scrollTo(0, 0);
+    }
+  }, [pathname, lenis]);
 
   return null;
 }
@@ -48,33 +55,33 @@ function AnimatedRoutes() {
   const location = useLocation();
 
   return (
-    <AnimatePresence mode="wait">
-      <Routes location={location} key={location.pathname}>
-        <Route path="/" element={<PageTransition><Home /></PageTransition>} />
-        <Route path="/services" element={<PageTransition><Services /></PageTransition>} />
-        <Route path="/about" element={<PageTransition><About /></PageTransition>} />
-        <Route path="/contact" element={<PageTransition><Contact /></PageTransition>} />
-        <Route path="/blog"      element={<PageTransition><Blog /></PageTransition>} />
-        <Route path="/blog/:slug" element={<PageTransition><BlogPost /></PageTransition>} />
-        <Route path="/services/ai-email-automation" element={<PageTransition><AIEmailAutomation /></PageTransition>} />
-        <Route path="/services/leadgen" element={<PageTransition><LeadGenerationSystems /></PageTransition>} />
-        <Route path="/services/chatbots" element={<PageTransition><AIChatbots /></PageTransition>} />
-        <Route path="/services/social-media" element={<PageTransition><SocialMediaAutomation /></PageTransition>} />
-        <Route path="/services/workflows" element={<PageTransition><AutomationWorkflows /></PageTransition>} />
-        <Route path="/services/custom" element={<PageTransition><CustomAIDevelopment /></PageTransition>} />
-        <Route path="/services/ai-voice-receptionist" element={<PageTransition><AIVoiceReceptionist /></PageTransition>} />
-        <Route path="/pricing" element={<PageTransition><Pricing /></PageTransition>} />
-        <Route path="/privacy" element={<PageTransition><Privacy /></PageTransition>} />
-        <Route path="/terms"   element={<PageTransition><Terms /></PageTransition>} />
-      </Routes>
-    </AnimatePresence>
+    <Suspense fallback={<RouteLoader />}>
+      <AnimatePresence mode="wait">
+        <Routes location={location} key={location.pathname}>
+          <Route path="/" element={<PageTransition><Home /></PageTransition>} />
+          <Route path="/services" element={<PageTransition><Services /></PageTransition>} />
+          <Route path="/about" element={<PageTransition><About /></PageTransition>} />
+          <Route path="/contact" element={<PageTransition><Contact /></PageTransition>} />
+          <Route path="/blog"      element={<PageTransition><Blog /></PageTransition>} />
+          <Route path="/blog/:slug" element={<PageTransition><BlogPost /></PageTransition>} />
+          <Route path="/services/ai-voice-receptionist" element={<PageTransition><AIVoiceReceptionist /></PageTransition>} />
+          <Route path="/services/ai-solutions" element={<PageTransition><AISolutionsHub /></PageTransition>} />
+          <Route path="/services/website-development" element={<PageTransition><WebsiteDevelopment /></PageTransition>} />
+          <Route path="/services/shopify-development" element={<PageTransition><ShopifyDevelopment /></PageTransition>} />
+          <Route path="/services/custom-development" element={<PageTransition><CustomDevelopment /></PageTransition>} />
+          <Route path="/services/software-development" element={<PageTransition><SoftwareDevelopment /></PageTransition>} />
+          <Route path="/privacy" element={<PageTransition><Privacy /></PageTransition>} />
+          <Route path="/terms"   element={<PageTransition><Terms /></PageTransition>} />
+        </Routes>
+      </AnimatePresence>
+    </Suspense>
   );
 }
 
 function App() {
   // Default: light. Restore user's last choice from localStorage if present.
   const [theme, setTheme] = useState<string>(
-    () => localStorage.getItem('buzcall-theme') ?? 'light'
+    () => localStorage.getItem(BRAND.themeStorageKey) ?? 'light'
   );
 
   useEffect(() => {
@@ -85,7 +92,7 @@ function App() {
       document.documentElement.classList.remove('light');
       document.documentElement.classList.add('dark');
     }
-    localStorage.setItem('buzcall-theme', theme);
+    localStorage.setItem(BRAND.themeStorageKey, theme);
   }, [theme]);
 
   const toggleTheme = () => {
@@ -94,14 +101,16 @@ function App() {
 
   return (
     <Router>
-      <ScrollToTop />
-      <div className="flex flex-col min-h-screen selection:bg-accent-blue/30 bg-brand-bg text-brand-text">
-        <Navbar theme={theme} toggleTheme={toggleTheme} />
-        <main className="flex-grow flex flex-col">
-          <AnimatedRoutes />
-        </main>
-        <Footer />
-      </div>
+      <SmoothScrollProvider>
+        <ScrollToTop />
+        <div className="flex flex-col min-h-screen selection:bg-accent-blue/30 bg-brand-bg text-brand-text">
+          <Navbar theme={theme} toggleTheme={toggleTheme} />
+          <main className="flex-grow flex flex-col">
+            <AnimatedRoutes />
+          </main>
+          <Footer />
+        </div>
+      </SmoothScrollProvider>
     </Router>
   );
 }
