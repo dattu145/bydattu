@@ -1,0 +1,85 @@
+@import "tailwindcss";
+
+/* One calm palette, no theme switching: stone, ink, charcoal. */
+:root {
+  --stone: #07070a;
+  --stone-2: #101015;
+  --ink: #f2f2f5;
+  --char: #101015;
+  --mute: #8b8b98;
+  --acid: #e3c58a;
+  --bg: var(--stone);
+  --fg: var(--ink);
+  --nf-display: 'Space Grotesk Variable', system-ui, sans-serif;
+  --nf-body: 'Space Grotesk Variable', system-ui, sans-serif;
+  --nf-mono: 'Space Mono', ui-monospace, monospace;
+}
+
+@theme inline {
+  --color-stone: #07070a;
+  --color-stone-2: #101015;
+  --color-ink: #f2f2f5;
+  --color-char: #101015;
+  --color-mute: #8b8b98;
+  --color-acid: #e3c58a;
+  --color-fg: var(--fg);
+  --color-bg: var(--bg);
+  /* legacy name kept so older class names still resolve to the new palette */
+  --color-signal: #0b0b0c;
+  --color-bone: #f4f5f7;
+  --font-sans: var(--nf-body);
+  --font-display: var(--nf-display);
+  --font-mono: var(--nf-mono);
+}
+
+html { background: var(--stone); }
+body { color: var(--ink); background: transparent; font-family: var(--nf-body); -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+::selection { background: #e3c58a; color: #07070a; }
+html.lenis, html.lenis body { height: auto; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
+
+/* Huge editorial serif headlines */
+.display { font-family: var(--nf-display); font-weight: 500; letter-spacing: -0.055em; line-height: .9; }
+/* accent words: same family, hollow outline for contrast */
+/* accent words: same face, lighter weight, muted tone */
+.serif { font-family: var(--nf-display); font-weight: 300; color: var(--mute); }
+.on-dark .serif { color: rgba(244, 245, 247, .5); }
+.eyebrow { font-family: var(--nf-mono); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--mute); }
+.mono { font-family: var(--nf-mono); }
+.signal { color: inherit; }
+/* holographic accent text */
+.acid { color: #e3c58a; }
+.hl { background: linear-gradient(transparent 62%, var(--acid) 62%, var(--acid) 92%, transparent 92%); }
+
+.outline-text { color: var(--mute); }
+.hairline { border-color: rgba(255, 255, 255, .12); }
+.on-dark .hairline, .on-dark.hairline { border-color: rgba(255, 255, 255, .14); }
+
+.glass {
+  background: rgba(16, 16, 21, .6);
+  backdrop-filter: saturate(140%) blur(16px);
+  -webkit-backdrop-filter: saturate(140%) blur(16px);
+  border: 1px solid rgba(255, 255, 255, .1);
+}
+.ticks { position: relative; }
+
+/* split-text helpers used by GSAP */
+.split-line { display: block; overflow: hidden; padding-bottom: .06em; }
+.split-char { display: inline-block; will-change: transform; }
+
+.grain::after {
+  content: ""; position: fixed; inset: -50%; pointer-events: none; z-index: 60; opacity: .07; mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation: grain 1.2s steps(6) infinite;
+}
+@keyframes grain { 0%{transform:translate(0,0)} 50%{transform:translate(-4%,3%)} 100%{transform:translate(3%,-2%)} }
+@keyframes marquee { to { transform: translateX(-50%); } }
+
+.prose-dark h2 { font-family: var(--nf-display); font-weight: 500; font-size: 2rem; letter-spacing: -.03em; margin: 2.5rem 0 1rem; }
+.prose-dark p, .prose-dark li { color: #b4b4c0; line-height: 1.8; margin-bottom: 1rem; }
+.prose-dark strong { color: var(--ink); font-weight: 600; }
+.prose-dark ol { list-style: decimal; padding-left: 1.25rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

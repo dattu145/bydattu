@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>bydattu Image Brief</title>
+<style>
+  :root { --bg:#f5f5f7; --card:#fff; --ink:#111; --mute:#6e6e73; --line:#e5e5ea; --acc:#0071e3; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#050506; --card:#111114; --ink:#f5f5f7; --mute:#8e8e93; --line:#26262b; --acc:#2997ff; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.55 -apple-system, BlinkMacSystemFont, "Inter", Segoe UI, sans-serif; }
+  main { max-width: 900px; margin: 0 auto; padding: 56px 16px 96px; }
+  h1 { font-size: clamp(36px, 7vw, 64px); letter-spacing: -.04em; line-height: 1; margin: 0 0 16px; }
+  h1 i { font-family: Georgia, serif; font-weight: 400; }
+  .lead { color: var(--mute); max-width: 620px; }
+  .how { background: var(--card); border:1px solid var(--line); border-radius: 20px; padding: 20px 24px; margin: 32px 0 48px; }
+  .how ol { margin: 8px 0 0; padding-left: 20px; } .how li { margin: 6px 0; }
+  code, .file { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; }
+  .card { background: var(--card); border:1px solid var(--line); border-radius: 20px; padding: 24px; margin-bottom: 20px; }
+  .top { display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; align-items:baseline; }
+  .card h2 { margin: 0; font-size: 20px; letter-spacing: -.02em; }
+  .ratio { color: var(--mute); font-size: 13px; }
+  .meta { display:grid; grid-template-columns: 120px 1fr; gap: 6px 12px; margin: 14px 0; font-size: 14px; }
+  .meta dt { color: var(--mute); } .meta dd { margin:0; }
+  .file { background: color-mix(in srgb, var(--acc) 14%, transparent); color: var(--acc); padding: 2px 8px; border-radius: 6px; }
+  .prompt { position: relative; background: var(--bg); border:1px solid var(--line); border-radius: 14px; padding: 16px 16px 16px; white-space: pre-wrap; font-size: 14px; }
+  button { margin-top: 10px; border: 0; border-radius: 999px; padding: 9px 18px; background: var(--ink); color: var(--bg); font: 500 13px/1 inherit; cursor: pointer; }
+  button.done { background: var(--acc); }
+  .sec { margin: 48px 0 16px; font-size: 12px; letter-spacing: .2em; text-transform: uppercase; color: var(--mute); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Image <i>brief</i></h1>
+  <p class="lead">Generate each image below, save it with the exact filename shown, and drop them all into <code>public/images/</code> (or send them to me and I'll put them there). The site already points to these filenames; anything missing shows a soft gradient for now.</p>
+
+  <div class="how">
+    <strong>Depth maps (for the 3D parallax effect)</strong>
+    <ol>
+      <li>Every image that says <em>needs depth map</em> also needs a grayscale depth map: white = near, black = far.</li>
+      <li>Don't ask an image generator for these. Run the finished image through <strong>Depth Anything V2</strong> (free on Hugging Face Spaces) and download the grayscale output.</li>
+      <li>Save it as the depth filename shown, as a PNG at the same size as the image. Or just send me the images and I'll make the depth maps.</li>
+      <li>Use 16:9 at 2560×1440 or larger for full-width images, and 4:5 at 1600×2000 for the tall About image.</li>
+    </ol>
+  </div>
+
+  <div id="list"></div>
+</main>
+<script>
+const STYLE = 'Modern editorial product photography: clean cool white (#f4f5f7) or deep black surroundings, crisp neutral light, at most one small acid-lime (#c8ff3d) accent, generous negative space, no warm or vintage tones, no film grain, photorealistic, no text, no logos, no people';
+const IMAGES = [
+  { sec: 'Home', title: 'Home: manifesto strip, image 1 (Studio)', ratio: '4:5 · 1600×2000', file: 'home-intro-1.jpg', depth: 'home-intro-1-depth.png', attach: 'Nothing',
+    prompt: 'A minimal dark workspace seen from above at an angle: a slim aluminium keyboard, a matte black trackpad and a single small acid-lime sticky note, crisp shadows from one soft overhead light, everything else in deep black, strong depth from foreground keys to the dark background. ' + STYLE },
+  { sec: 'Home', title: 'Home: manifesto strip, image 2 (Process)', ratio: '3:4 · 1500×2000', file: 'home-intro-2.jpg', depth: 'home-intro-2-depth.png', attach: 'Nothing',
+    prompt: 'Abstract macro photograph of translucent frosted-glass panels stacked at different depths, each etched with thin grid lines, light passing through them creating soft iridescent edges, cool white background fading to light gray, shallow depth of field. ' + STYLE },
+  { sec: 'Home', title: 'Home: manifesto strip, image 3 (Detail)', ratio: '1:1 · 1800×1800', file: 'home-intro-3.jpg', depth: 'home-intro-3-depth.png', attach: 'Nothing',
+    prompt: 'Extreme macro of a polished chrome sphere resting on a matte black surface, reflecting a white studio with thin light strips, one tiny acid-lime reflection, perfectly sharp sphere with the background melting into soft blur. ' + STYLE },
+  { sec: 'Home', title: 'Home: belief / quote section', ratio: '3:4 · 1500×2000', file: 'home-quote.jpg', depth: null, attach: 'Nothing',
+    prompt: 'A single sculptural object on a plinth in an empty white gallery: an iridescent pearl-white abstract form catching soft daylight from a tall window, long clean shadow across a polished concrete floor, vast negative space above. ' + STYLE },
+  { sec: 'About', title: 'About: the studio (no people)', ratio: '4:5 · 1600×2000', file: 'about-studio.jpg', depth: 'about-studio-depth.png', attach: 'Nothing',
+    prompt: 'Minimal creative studio still life seen from a low three-quarter angle: a matte black desk with an aluminium keyboard, a closed notebook with a pencil, and a small sheet of tracing paper showing a hand-drawn wireframe sketch, a single desk lamp casting one soft pool of white light, the background falling into deep black, strong foreground-to-background depth, no people, no hands, no faces. ' + STYLE },
+  { sec: 'Projects', title: 'Project: Aurora Voice (AI receptionist)', ratio: '16:10 · 2560×1600', file: 'project-aurora-voice.jpg', depth: 'project-aurora-voice-depth.png', attach: 'Optional: a screenshot of your real AI receptionist UI to place on the phone screen.',
+    prompt: 'A single frameless smartphone standing upright on a seamless matte black surface, screen showing a soft glowing blue circular voice waveform, faint blue light spilling onto the surface below, deep black background with a very soft top light, the phone in sharp focus with the background falling into darkness. ' + STYLE },
+  { sec: 'Projects', title: 'Project: Nocturne (fragrance store)', ratio: '16:10 · 2560×1600', file: 'project-nocturne.jpg', depth: 'project-nocturne-depth.png', attach: 'Nothing',
+    prompt: 'A faceted clear glass perfume bottle on a slab of polished white marble, a thin wisp of smoke rising behind it, crisp white backlight passing through the glass creating delicate caustics on the stone, soft light-gray seamless background, minimal luxury still life, 100mm macro, strong separation between bottle and background. ' + STYLE },
+  { sec: 'Projects', title: 'Project: Atlas Ops (logistics software)', ratio: '16:10 · 2560×1600', file: 'project-atlas.jpg', depth: 'project-atlas-depth.png', attach: 'Optional: a screenshot of the dashboard to show on the laptop.',
+    prompt: 'An open aluminium laptop at a three-quarter angle on a matte black desk in a dark room, its screen showing a clean dark dashboard with a world map traced in thin blue route lines, the screen glow being the main light source, everything else falling softly into black. ' + STYLE },
+  { sec: 'Projects', title: 'Project: Meridian (architecture studio)', ratio: '16:10 · 2560×1600', file: 'project-meridian.jpg', depth: 'project-meridian-depth.png', attach: 'Nothing',
+    prompt: 'Minimalist modern concrete house cantilevered over a still reflecting pool at dusk, long horizontal planes and floor-to-ceiling glass, cool overcast sky fading to deep gray, the pool mirroring the house in the foreground, layered depth from pool to house to distant hills in haze, desaturated cool tones, architectural photography with corrected verticals, no people. ' + STYLE },
+  { sec: 'Extras', title: 'Social share image (optional)', ratio: '1200×630', file: 'og-image.jpg', depth: null, attach: 'Nothing (I’ll overlay the bydattu wordmark in code).',
+    prompt: 'A single matte black business card floating at a slight angle against a pure black background, its edges catching a thin white rim light, a few clean glass shards separating from one corner, centered with empty space on the left. ' + STYLE },
+];
+
+const list = document.getElementById('list');
+let lastSec = '';
+IMAGES.forEach((im, i) => {
+  if (im.sec !== lastSec) { const h = document.createElement('p'); h.className = 'sec'; h.textContent = im.sec; list.appendChild(h); lastSec = im.sec; }
+  const c = document.createElement('section'); c.className = 'card';
+  c.innerHTML = `
+    <div class="top"><h2></h2><span class="ratio"></span></div>
+    <dl class="meta">
+      <dt>Save as</dt><dd><span class="file f1"></span></dd>
+      <dt>Depth map</dt><dd class="dep"></dd>
+      <dt>Attach</dt><dd class="att"></dd>
+    </dl>
+    <div class="prompt"></div>
+    <button>Copy prompt</button>`;
+  c.querySelector('h2').textContent = im.title;
+  c.querySelector('.ratio').textContent = im.ratio;
+  c.querySelector('.f1').textContent = im.file;
+  c.querySelector('.dep').innerHTML = im.depth ? `Needs depth map: <span class="file">${im.depth}</span>` : 'Not needed';
+  c.querySelector('.att').textContent = im.attach;
+  c.querySelector('.prompt').textContent = im.prompt;
+  const b = c.querySelector('button');
+  b.onclick = async () => {
+    try { await navigator.clipboard.writeText(im.prompt); }
+    catch { const t = document.createElement('textarea'); t.value = im.prompt; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); }
+    b.textContent = 'Copied ✓'; b.classList.add('done');
+    setTimeout(() => { b.textContent = 'Copy prompt'; b.classList.remove('done'); }, 1600);
+  };
+  list.appendChild(c);
+});
+</script>
+</body>
+</html>

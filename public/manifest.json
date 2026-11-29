@@ -1,6 +1,6 @@
 {
-  "name": "Devlio",
-  "short_name": "Devlio",
+  "name": "bydattu",
+  "short_name": "bydattu",
   "icons": [
     { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" }
   ],

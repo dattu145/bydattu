@@ -1,27 +1,7 @@
-# Logs
-logs
-*.log
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
-lerna-debug.log*
-
 node_modules
+.next
+next-env.d.ts
 dist
-dist-ssr
-*.local
-
-# Raw scroll-frame source stills (270 x ~1MB PNGs) — processed output lives in public/frames/
-Home-Page-Section/
-
-# Editor directories and files
-.vscode/*
-!.vscode/extensions.json
-.idea
-.DS_Store
-*.suo
-*.ntvs*
-*.njsproj
-*.sln
-*.sw?
+*.tsbuildinfo
+.env*
+.next-dev
