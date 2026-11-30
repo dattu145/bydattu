@@ -17,6 +17,7 @@ const useIso = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 // WebGL is client-only.
 export const Backdrop = dynamic(() => import('../three/Backdrop'), { ssr: false });
 export const CardHero = dynamic(() => import('../three/CardHero'), { ssr: false });
+export const HeroDepth = dynamic(() => import('../three/HeroDepth'), { ssr: false });
 export const ModelStage = dynamic<StageProps>(() => import('../three/ModelStage'), { ssr: false });
 export const ModelFX = dynamic<FXProps>(() => import('../three/ModelFX'), { ssr: false });
 export const DepthParallax = dynamic(() => import('../three/DepthParallax'), { ssr: false });

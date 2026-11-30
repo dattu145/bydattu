@@ -31,9 +31,6 @@ const frag = /* glsl */ `
     vec3 spectral = .5 + .5 * cos(6.2832 * (vec3(0., .33, .67) + f * .9 + t * 2.));
     float g = exp(-dot(p - m, p - m) * 4.);
     vec3 col = vec3(.027, .027, .039) + spectral * neb * .045 + spectral * g * .09;
-    // a few faint stars
-    vec2 sc = floor(gl_FragCoord.xy / 3.);
-    col += step(.9985, hash(sc)) * .35 * (.5 + .5 * sin(uTime * 2. + hash(sc + 1.) * 30.));
     col += (hash(gl_FragCoord.xy + fract(uTime)) - .5) / 255.;
     gl_FragColor = vec4(col, 1.);
   }

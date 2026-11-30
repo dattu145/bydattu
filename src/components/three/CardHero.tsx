@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { SITE } from '@/content/site';
 
-const W = 4.6, H = W * 0.57;
+const W = 4.6, H = W * (928 / 1695); // matches card-front.png / card-back.png
 const D = "'Space Grotesk Variable', sans-serif", M = "'Space Mono', monospace";
 
 /** Obsidian card faces, painted to canvas. */
@@ -137,7 +137,12 @@ function Card({ burn }: { burn: React.MutableRefObject<number> }) {
 
   useEffect(() => {
     let alive = true;
-    Promise.all([`500 100px ${D}`, `300 100px ${D}`, `400 30px ${M}`].map(f => document.fonts.load(f))).catch(() => null).then(() => {
+    const L = new THREE.TextureLoader();
+    const load = (src: string) => L.loadAsync(src).then(t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; });
+    Promise.all([load('/card/card-front.png'), load('/card/card-back.png')]).then(([f, b]) => {
+      if (!alive) return;
+      u.uFront.value = f; u.uBack.value = b; setReady(true);
+    }).catch(() => {
       if (!alive) return;
       u.uFront.value = paint('front'); u.uBack.value = paint('back'); setReady(true);
     });

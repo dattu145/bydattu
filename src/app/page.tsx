@@ -5,7 +5,7 @@ import { motion, useTransform, useMotionValueEvent } from 'framer-motion';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import {
-  Lazy, CardHero, DepthParallax, ProcessShader, SilkShader, LightShader, PuppetScene, ProjectCard, Reveal, Rise, ScrollWords, VelocityMarquee, ClipReveal,
+  Lazy, CardHero, HeroDepth, DepthParallax, ProcessShader, SilkShader, LightShader, PuppetScene, ProjectCard, Reveal, Rise, ScrollWords, VelocityMarquee, ClipReveal,
   useSectionProgress as usePin, useProgressRef,
 } from '@/components/ui/Shell';
 import { HOME_IMAGES, PROJECTS, SERVICES, SITE, STATS } from '@/content/site';
@@ -23,16 +23,12 @@ function SectionLabel({ n, children }: { n: string; children: React.ReactNode })
 function Hero() {
   const { ref, progress } = usePin('pin');
   const burn = useProgressRef(progress, burnState, 1);
-  const leftX = useTransform(progress, [0, .35, .7, 1], ['-12vw', '0vw', '0vw', '-40vw']);
-  const rightX = useTransform(progress, [0, .35, .7, 1], ['12vw', '0vw', '0vw', '40vw']);
-  const nameOp = useTransform(progress, [0, .3, .4, .75, 1], [1, 1, .14, .14, 0]);
+  const depth = useProgressRef(progress);
   return (
     <section ref={ref} className="relative h-[400vh]">
       <div className="sticky top-0 h-screen overflow-hidden">
-        <motion.div style={{ opacity: nameOp }} className="absolute inset-0 flex flex-col justify-between pt-[13vh] pb-[4vh] pointer-events-none select-none">
-          <motion.p style={{ x: leftX }} className="display text-[24vw] leading-[.78] pl-[2vw]">Datta</motion.p>
-          <motion.p style={{ x: rightX }} className="display text-[24vw] leading-[.78] text-right pr-[2vw]">Vign<span className="serif">esh</span></motion.p>
-        </motion.div>
+        <div className="absolute inset-0"><Lazy><HeroDepth scroll={depth} /></Lazy></div>
+        <h1 className="sr-only">Datta Vignesh</h1>
         <Lazy><CardHero burn={burn} /></Lazy>
         <div className="absolute top-[12vh] inset-x-0 px-6 md:px-8 flex justify-between mono text-[11px] uppercase tracking-[.16em] pointer-events-none">
           <span className="text-mute">{SITE.role}</span>
@@ -146,54 +142,43 @@ function WorkRail() {
   );
 }
 
-/* 5 ─ CAPABILITIES: full-width cards that pin and stack over each other */
-/** Mounts its WebGL only while on screen, so five shader cards don't run at once. */
-function LazyShader({ hue }: { hue: number }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [on, setOn] = useState(false);
-  useLayoutEffect(() => {
-    const io = new IntersectionObserver(([e]) => setOn(e.isIntersecting), { rootMargin: '0px' });
-    io.observe(ref.current!);
-    return () => io.disconnect();
-  }, []);
-  return <div ref={ref} className="absolute inset-0">{on && <SilkShader mode="aurora" hue={hue} />}</div>;
-}
-
+/* 5 ─ CAPABILITIES: full-width index; hovering a row opens it */
 function Capabilities() {
+  const [open, setOpen] = useState(0);
   return (
-    <section className="relative">
-      <div className="px-5 md:px-[4vw] pt-32 pb-16 flex flex-col md:flex-row md:items-end justify-between gap-6">
+    <section className="px-5 md:px-[4vw] py-32">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-14">
         <div>
           <SectionLabel n="04">Capabilities</SectionLabel>
           <h2 className="display text-[13vw] md:text-[7vw] mt-4">What I <span className="acid">make.</span></h2>
         </div>
-        <p className="text-mute max-w-sm">Five disciplines, one person. Keep scrolling: each one stacks onto the last.</p>
+        <p className="text-mute max-w-sm">Five disciplines, one person. Design, motion, engineering and the AI behind it.</p>
       </div>
-      {SERVICES.map((s, i) => (
-        <div key={s.n} className="sticky top-0 h-screen" style={{ zIndex: i + 1 }}>
-          <Link href="/services"
-            className="group absolute inset-0 overflow-hidden rounded-t-[40px] border-t border-white/10 bg-[#0b0b10] text-white shadow-[0_-30px_80px_rgba(0,0,0,.6)] flex flex-col justify-between p-6 md:p-[4vw]"
-            style={{ top: `${i * 2.2}rem` }}>
-            <LazyShader hue={i * .17} />
-            <div className="relative flex items-start justify-between gap-6">
-              <span className="mono text-xs uppercase tracking-[.3em] text-white/50">Capability {s.n} / 0{SERVICES.length}</span>
-              <span className="w-14 h-14 rounded-full border border-white/20 grid place-items-center -rotate-45 group-hover:rotate-0 group-hover:bg-white group-hover:text-black transition-all duration-500">→</span>
-            </div>
-            <div className="relative grid md:grid-cols-12 gap-8 items-end">
-              <div className="md:col-span-8">
-                <span className="display acid block text-[24vw] md:text-[13vw] leading-[.8]">{s.n}</span>
-                <h3 className="display text-[11vw] md:text-[6vw] leading-[.95] mt-4">{s.title}</h3>
+      <div className="border-t hairline">
+        {SERVICES.map((s, i) => {
+          const on = open === i;
+          return (
+            <Link key={s.n} href="/services" onMouseEnter={() => setOpen(i)} className="group block border-b hairline">
+              <div className="grid grid-cols-[3rem_1fr_auto] md:grid-cols-[6rem_1fr_auto] items-center gap-6 py-7">
+                <span className={`mono text-xs transition-colors ${on ? 'acid' : 'text-mute'}`}>{s.n}</span>
+                <h3 className={`display text-[9vw] md:text-[4.6vw] leading-none transition-all duration-500 ${on ? 'translate-x-3' : 'opacity-40'}`}>{s.title}</h3>
+                <span className={`w-12 h-12 rounded-full border hairline grid place-items-center transition-all duration-500 ${on ? 'bg-white text-black rotate-0' : '-rotate-45'}`}>→</span>
               </div>
-              <div className="md:col-span-4 md:pb-4">
-                <p className="text-white/70 text-lg md:text-xl leading-relaxed">{s.text}</p>
-                <div className="flex flex-wrap gap-2 mt-6">
-                  {s.tags.map(t => <span key={t} className="rounded-full border border-white/20 bg-white/5 backdrop-blur px-4 py-1.5 mono text-[11px] uppercase">{t}</span>)}
+              <div className="grid transition-[grid-template-rows] duration-500 ease-out" style={{ gridTemplateRows: on ? '1fr' : '0fr' }}>
+                <div className="overflow-hidden">
+                  <div className="grid md:grid-cols-[6rem_1fr_1fr] gap-6 pb-10">
+                    <span />
+                    <p className="text-white/70 text-lg max-w-xl">{s.text}</p>
+                    <div className="flex flex-wrap gap-2 md:justify-end content-start">
+                      {s.tags.map(t => <span key={t} className="rounded-full border hairline px-4 py-1.5 mono text-[11px] uppercase">{t}</span>)}
+                    </div>
+                  </div>
                 </div>
               </div>
-            </div>
-          </Link>
-        </div>
-      ))}
+            </Link>
+          );
+        })}
+      </div>
     </section>
   );
 }
