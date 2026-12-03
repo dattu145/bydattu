@@ -1,7 +1,9 @@
 'use client';
-import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
+import { Canvas } from './PausableCanvas';
 import { useMemo } from 'react';
 import * as THREE from 'three';
+import { useWebGL } from './webgl';
 
 const vert = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }`;
 const frag = /* glsl */ `
@@ -25,13 +27,17 @@ const frag = /* glsl */ `
     float ang = push * 2.2;
     p = m + mat2(cos(ang), -sin(ang), sin(ang), cos(ang)) * d;
 
-    // deep space: near-black, slow nebula wisps, an iridescent halo under the cursor
-    float f = fbm(p * 1.2 + vec2(t, -t));
-    float neb = smoothstep(.45, .95, fbm(p * 1.6 + f * 1.8 - t));
-    vec3 spectral = .5 + .5 * cos(6.2832 * (vec3(0., .33, .67) + f * .9 + t * 2.));
-    float g = exp(-dot(p - m, p - m) * 4.);
-    vec3 col = vec3(.027, .027, .039) + spectral * neb * .045 + spectral * g * .09;
-    col += (hash(gl_FragCoord.xy + fract(uTime)) - .5) / 255.;
+    // one continuous paper surface for the whole site: soft drifting washes of pale blue, no lines.
+    // Near the cursor the wash is smeared (the swirl above) and softened, like a slight lens blur moving with it.
+    float f = fbm(p * 1.1 + vec2(t, -t));
+    float wash = smoothstep(.35, .95, fbm(p * 1.4 + f * 1.6 - t));
+    float g = exp(-dot(p - m, p - m) * 5.);
+    float soft = fbm(p * .6 + f * .8 - t * 1.3);                       // low-frequency copy = the 'blurred' look
+    wash = mix(wash, soft, g * .8);
+    vec3 paper = vec3(.953, .945, .925);
+    vec3 col = mix(paper, vec3(.85, .89, .96), wash * .45);
+    col = mix(col, vec3(.88, .91, .97), g * (.25 + uSpeed * .6));      // faint cool bloom that follows the pointer
+    col += (hash(gl_FragCoord.xy + fract(uTime)) - .5) * .012;           // paper grain
     gl_FragColor = vec4(col, 1.);
   }
 `;
@@ -61,6 +67,8 @@ function Field() {
 }
 
 export default function Backdrop() {
+  const ok = useWebGL();
+  if (!ok) return <div className="fixed inset-0 -z-10" style={{ background: 'radial-gradient(ellipse at 50% 40%, #0d0d12, #07070a 70%)' }} />;
   return (
     <div className="fixed inset-0 -z-10">
       <Canvas dpr={[1, 1.5]} gl={{ antialias: false }} eventSource={typeof document !== 'undefined' ? document.body : undefined}>

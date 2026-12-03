@@ -1,7 +1,9 @@
 'use client';
-import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
+import { Canvas } from './PausableCanvas';
 import { useMemo } from 'react';
 import * as THREE from 'three';
+import { INK_THEME } from './theme';
 
 /**
  * A dark room lit by the cursor: volumetric god-rays streaming from the light,
@@ -15,6 +17,7 @@ const frag = /* glsl */ `
     return mix(mix(hash(i),hash(i+vec2(1,0)),f.x), mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x), f.y); }
   float fbm(vec2 p){ float v=0., a=.5; for(int i=0;i<4;i++){ v+=a*noise(p); p*=2.1; a*=.5; } return v; }
 
+  ${INK_THEME}
   void main(){
     float asp = uRes.x / uRes.y;
     vec2 p = vUv * vec2(asp, 1.);
@@ -42,7 +45,7 @@ const frag = /* glsl */ `
     float mote = step(.985, h) * smoothstep(.12, 0., length(f + (hash(cell + 7.) - .5) * .5));
     col += vec3(1., .95, .85) * mote * exp(-d * 2.2) * (.6 + .4 * sin(uTime * 3. + h * 40.));
     col += (hash(gl_FragCoord.xy + fract(uTime)) - .5) / 255.;
-    gl_FragColor = vec4(col, 1.);
+    gl_FragColor = vec4(inkTheme(col, gl_FragCoord.xy, 1.), 1.);
   }
 `;
 

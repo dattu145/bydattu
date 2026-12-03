@@ -1,5 +1,6 @@
 'use client';
-import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
+import { Canvas } from './PausableCanvas';
 import { useGLTF, PresentationControls } from '@react-three/drei';
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
@@ -56,7 +57,7 @@ function DitherModel({ url, progress, fit, rotation }: { url: string; progress?:
   const { pointer } = useThree();
   const u = useMemo(() => ({
     uMap: { value: null as THREE.Texture | null }, uHasMap: { value: 0 }, uPixel: { value: 3 }, uTime: { value: 0 },
-    uLight: { value: new THREE.Vector3(.5, .8, .6) }, uInk: { value: new THREE.Color('#0b0b0c') }, uPaper: { value: new THREE.Color('#f4f5f7') },
+    uLight: { value: new THREE.Vector3(.5, .8, .6) }, uInk: { value: new THREE.Color('#1f3160') }, uPaper: { value: new THREE.Color('#f3f1ec') },
   }), []);
   useMemo(() => {
     obj.traverse(o => {
@@ -131,7 +132,7 @@ function PointsModel({ url, progress, fit, rotation, count = 26000 }: { url: str
   }, [obj, count]);
   const u = useMemo(() => ({
     uAssemble: { value: 0 }, uTime: { value: 0 }, uSize: { value: 9 },
-    uMouse: { value: new THREE.Vector3(99, 99, 99) }, uInk: { value: new THREE.Color('#0b0b0c') },
+    uMouse: { value: new THREE.Vector3(99, 99, 99) }, uInk: { value: new THREE.Color('#1f3160') },
   }), []);
   const mat = useMemo(() => new THREE.ShaderMaterial({ vertexShader: pointsVert, fragmentShader: pointsFrag, uniforms: u, transparent: true, depthWrite: false }), [u]);
   const ray = useMemo(() => new THREE.Raycaster(), []);

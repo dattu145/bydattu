@@ -1,7 +1,9 @@
 'use client';
-import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
+import { Canvas } from './PausableCanvas';
 import { useMemo } from 'react';
 import * as THREE from 'three';
+import { INK_THEME } from './theme';
 
 /**
  * One raymarched object that evolves through the four process stages:
@@ -43,6 +45,7 @@ const frag = /* glsl */ `
   }
   vec3 normal(vec3 p){ vec2 e = vec2(.002, 0.); return normalize(vec3(map(p+e.xyy)-map(p-e.xyy), map(p+e.yxy)-map(p-e.yxy), map(p+e.yyx)-map(p-e.yyx))); }
 
+  ${INK_THEME}
   void main(){
     vec2 uv = (vUv - .5) * vec2(uRes.x / uRes.y, 1.);
     vec3 ro = vec3(0., 0., 4.2), rd = normalize(vec3(uv, -1.6));
@@ -59,15 +62,14 @@ const frag = /* glsl */ `
       vec2 g = fract(gl_FragCoord.xy / cell) - .5;
       float dots = step(length(g), (1. - dif) * .55);
       vec3 cPixel = mix(paper, ink, dots);
-      // Shape: dark lattice with a bright scan running through it
-      float scan = smoothstep(.06, 0., abs(fract(p.y * .5 - uTime * .25) - .5));
-      vec3 cShape = mix(vec3(.16, .16, .22), vec3(.89, .77, .54), scan * .9) + fres * .35;
+      // Shape: plain matte lattice, lit softly (no moving highlight band)
+      vec3 cShape = vec3(.12 + .5 * dif);
       // Detail: warm clay
-      vec3 cDetail = vec3(.86, .82, .76) * (.35 + .75 * dif) + fres * .12;
+      vec3 cDetail = vec3(.86, .82, .76) * (.35 + .75 * dif) ;
       // Ship: chrome, reflecting a studio of light strips
       vec3 r = reflect(rd, n);
       float strips = smoothstep(.85, 1., sin(r.y * 9. + r.x * 2.)) + smoothstep(.6, 1., r.y) * .6;
-      vec3 cShip = mix(vec3(.06), vec3(1.), strips) + fres * .4 + pow(max(dot(r, l), 0.), 40.) * 1.2;
+      vec3 cShip = vec3(.15 + .55 * dif);   // matte, no reflected strips   // matte: no glare
       col = cPixel * w(0.) + cShape * w(1.) + cDetail * w(2.) + cShip * w(3.);
       col /= max(w(0.) + w(1.) + w(2.) + w(3.), 1e-3);
     } else {
@@ -75,7 +77,10 @@ const frag = /* glsl */ `
       col += vec3(.06, .05, .1) * exp(-pow(length(uv - vec2(0., -.55)) * 3., 2.));
     }
     col += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - .5) / 255.;
-    gl_FragColor = vec4(col, 1.);
+    // the model itself is shaded smoothly in blue (no line filter); only the backdrop keeps the screen
+    float Lm = clamp(dot(col, vec3(.3, .59, .11)), 0., 1.);
+    vec3 model = mix(vec3(.12, .19, .36), vec3(.8, .86, .95), smoothstep(.0, 1.1, Lm) * .85);   // capped: no hot highlight on top
+    gl_FragColor = vec4(hit ? model : inkTheme(col, gl_FragCoord.xy, 1.), 1.);
   }
 `;
 

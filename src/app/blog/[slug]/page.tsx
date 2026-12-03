@@ -23,11 +23,11 @@ export default async function Post({ params }: { params: Promise<{ slug: string 
   if (!post) notFound();
   const blocks = post.content.trim().split(/\n\s*\n/);
   return (
-    <article className="max-w-3xl mx-auto px-6 pt-44">
-      <Reveal><Link href="/blog" className="text-sm text-fg/50 hover:text-fg">← Journal</Link></Reveal>
-      <Reveal delay={0.05}><p className="eyebrow mt-10 mb-5">{post.category} · {post.date} · {post.readTime}</p></Reveal>
-      <Reveal delay={0.1}><h1 className="display text-5xl md:text-7xl">{post.title}</h1></Reveal>
-      <div className="prose-dark mt-16 text-lg">
+    <article className="max-w-3xl mx-auto px-6 pt-40 pb-16">
+      <Reveal><Link href="/blog" className="mono text-[11px] uppercase tracking-[.18em] text-black/50 hover:text-[#5377b6] transition-colors">← Journal</Link></Reveal>
+      <Reveal delay={0.05}><p className="mono text-[11px] uppercase tracking-[.18em] text-black/50 flex items-center gap-4 mt-12 mb-6"><span className="h-px w-10 bg-black/25" /><span className="text-[#5377b6]">{post.category}</span> · {post.date} · {post.readTime}</p></Reveal>
+      <Reveal delay={0.1}><h1 className="display text-5xl md:text-[4.6vw] leading-[1.08] tracking-[-.03em]">{post.title}<span className="serif">.</span></h1></Reveal>
+      <div className="prose-dark mt-16 text-lg border-t border-black/10 pt-12">
         {blocks.map((b, i) => {
           const t = b.trim();
           if (t.startsWith('## ')) return <h2 key={i}>{t.slice(3)}</h2>;

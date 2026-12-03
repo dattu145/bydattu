@@ -6,6 +6,10 @@ export const SITE = {
   email: 'hello@bydattu.com',
   location: 'Available worldwide',
   tagline: 'I build websites that feel like objects — tactile, cinematic, alive.',
+  /** Hero dashboard: EDIT these to match reality before launch. */
+  status: { open: true, label: 'Taking new projects', next: 'Next start: January 2027' },
+  timezone: 'Asia/Kolkata',
+  reply: 'Replies within 24h',
   socials: [
     { label: 'GitHub', href: 'https://github.com/' },
     { label: 'LinkedIn', href: 'https://linkedin.com/' },
@@ -86,6 +90,10 @@ export const MODELS = {
   phone: { file: '/models/phone.glb', title: 'Stylized Smart Phone', author: 'Other.Dimension', url: 'https://sketchfab.com/3d-models/stylized-smart-phone-99ab173c6c864f35bd15496f710bdfa5' },
   bag: { file: '/models/bag.glb', title: 'Designer Shopping Bag', author: 'DesignerKhi', url: 'https://sketchfab.com/3d-models/designer-shopping-bag-20f0356e4ff148d687fd7574cc441664' },
   keycap: { file: '/models/keycap.glb', title: 'Keycap', author: 'ssmilerok', url: 'https://sketchfab.com/3d-models/keycap-8624b8b2f9144e4e937ae262cc4b62cd' },
+  handheld: { file: '/models/handheld.glb', title: 'Retro Gaming Handheld', author: 'alfking49', url: 'https://sketchfab.com/3d-models/retro-gaming-handheld-pocket-go-v1-e8eb84e323194acfab4cdc6f2402a4e6' },
+  chip: { file: '/models/chip.glb', title: 'Microchip - Prototype (restyled)', author: 're1monsen', url: 'https://sketchfab.com/3d-models/7d00abe914664a17b4bf18c6e851e7eb' },
+  crane: { file: '/models/crane.glb', title: '3D Origami crane', author: 'juang3d', url: 'https://sketchfab.com/3d-models/38fe6bfec0664af3b7660b2d18cfaf94' },
+  laptop: { file: '/models/laptop.glb', title: 'CyberPunk Laptop Concept Design', author: 'berkgedik', url: 'https://sketchfab.com/3d-models/fddc4e68cc6c498b88b19af1a05bd420' },
 } as const;
 
 /** PLACEHOLDER numbers: replace with your real figures before showing clients. */

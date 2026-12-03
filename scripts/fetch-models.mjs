@@ -9,6 +9,12 @@ const MODELS = {
   'phone.glb': '99ab173c6c864f35bd15496f710bdfa5',
   'bag.glb': '20f0356e4ff148d687fd7574cc441664',
   'keycap.glb': '8624b8b2f9144e4e937ae262cc4b62cd',
+  'handheld.glb': 'e8eb84e323194acfab4cdc6f2402a4e6',
+  'chip-src.glb': '7d00abe914664a17b4bf18c6e851e7eb',
+  'megaphone.glb': 'c7852e2237f24728b45ef842b078ec1b',   // Megáfono / Megaphone by cuadot, CC-BY
+  'pen.glb': '48de5fd3726d4792a474cb9781549155',         // Fountain Pens by kirikom9000, CC-BY
+  'crane.glb': '38fe6bfec0664af3b7660b2d18cfaf94',
+  'laptop.glb': 'fddc4e68cc6c498b88b19af1a05bd420',
 };
 
 const envFile = path.resolve('.env.local');

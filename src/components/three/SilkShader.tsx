@@ -1,5 +1,6 @@
 'use client';
-import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
+import { Canvas } from './PausableCanvas';
 import { useMemo } from 'react';
 import * as THREE from 'three';
 

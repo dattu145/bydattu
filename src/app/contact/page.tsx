@@ -1,45 +1,156 @@
 'use client';
-import { useState } from 'react';
-import { PageHeader, Reveal } from '@/components/ui/Shell';
-import { MODELS, SITE } from '@/content/site';
+import { useEffect, useState } from 'react';
+import { ContourField, Lazy, PageHeader, Reveal } from '@/components/ui/Shell';
+import { SITE } from '@/content/site';
 
 const TYPES = ['Website', 'Commerce', 'Software', 'AI system', 'Something else'];
+const BUDGETS = ['Below ₹10k', '₹10k – ₹50k', '₹50k – ₹2L', '₹2L+', 'Not sure yet'];
+const NEXT = [
+  ['You write', 'A few lines about the idea is plenty. Links and references help.'],
+  ['I reply', 'Within a day, with first thoughts and a few questions.'],
+  ['We scope it', 'A short call, then a tailored proposal with timeline and price.'],
+];
+
+/** technical-drawing annotations around the sketched telephone: leader line + mono label */
+const CALLOUTS: { x: string; y: string; side: 'l' | 'r'; k: string; v: string }[] = [
+  { x: '57%', y: '20%', side: 'l', k: 'Fig. 01', v: 'The line is open' },
+  { x: '83%', y: '30%', side: 'r', k: 'Response', v: 'Within a day' },
+  { x: '84%', y: '64%', side: 'r', k: 'Studio', v: 'India · GMT+5:30' },
+  { x: '56%', y: '78%', side: 'l', k: 'Status', v: SITE.status.next },
+];
+function Callouts() {
+  return (
+    <div className="pointer-events-none absolute inset-0 hidden md:block z-[2]">
+      {CALLOUTS.map((c, i) => (
+        <div key={c.k} className="absolute" style={{ left: c.x, top: c.y, transform: c.side === 'l' ? 'translateX(-100%)' : undefined }}>
+          <div className="flex items-center gap-3 opacity-0 animate-[fadeUp_.9s_cubic-bezier(.16,1,.3,1)_forwards]"
+            style={{ animationDelay: `${1.2 + i * .15}s`, flexDirection: c.side === 'l' ? 'row' : 'row-reverse' }}>
+            <div className={c.side === 'l' ? 'text-right' : ''}>
+              <p className="mono text-[10px] uppercase tracking-[.18em] text-[#5377b6]">{c.k}</p>
+              <p className="text-[15px] text-black/65 whitespace-nowrap">{c.v}</p>
+            </div>
+            <span className={`flex items-center ${c.side === 'l' ? '' : 'flex-row-reverse'}`}><span className="h-px w-16 bg-black/25" /><span className="h-1.5 w-1.5 rounded-full border border-[#5377b6] bg-[#f3f1ec]" /></span>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** live clock in the studio's timezone, so people know when to expect a reply */
+function useLocalTime(tz: string) {
+  const [t, setT] = useState('');
+  useEffect(() => {
+    const f = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: tz });
+    const tick = () => setT(f.format(new Date()));
+    tick(); const id = setInterval(tick, 15000);
+    return () => clearInterval(id);
+  }, [tz]);
+  return t;
+}
 
 export default function Contact() {
   const [type, setType] = useState(TYPES[0]);
+  const [budget, setBudget] = useState(BUDGETS[4]);
   const [sent, setSent] = useState(false);
+  const time = useLocalTime(SITE.timezone);
   const submit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
-    const body = `Name: ${f.get('name')}\nEmail: ${f.get('email')}\nProject: ${type}\n\n${f.get('message')}`;
+    const body = `Name: ${f.get('name')}\nEmail: ${f.get('email')}\nPhone: ${f.get('phone') || '-'}\nProject: ${type}\nBudget: ${budget}\n\n${f.get('message')}`;
     window.location.href = `mailto:${SITE.email}?subject=${encodeURIComponent(`New project: ${type}`)}&body=${encodeURIComponent(body)}`;
     setSent(true);
   };
-  const field = 'w-full bg-transparent border-b hairline py-4 text-xl outline-none focus:border-signal transition-colors placeholder:text-fg/25';
+  const field = 'peer w-full bg-transparent border-b border-black/15 pt-7 pb-3 text-xl outline-none transition-colors focus:border-[#5377b6] placeholder-transparent';
+  const label = 'pointer-events-none absolute left-0 top-7 text-xl text-black/35 transition-all duration-300 peer-focus:top-0 peer-focus:text-[11px] peer-focus:tracking-[.18em] peer-focus:uppercase peer-focus:text-[#5377b6] peer-[:not(:placeholder-shown)]:top-0 peer-[:not(:placeholder-shown)]:text-[11px] peer-[:not(:placeholder-shown)]:tracking-[.18em] peer-[:not(:placeholder-shown)]:uppercase';
+  const chip = (on: boolean) => `rounded-full px-5 py-2.5 text-sm border transition-all duration-300 ${on ? 'bg-[#5377b6] text-white border-[#5377b6] shadow-[0_8px_24px_-10px_rgba(83,119,182,.8)]' : 'border-black/12 text-black/65 hover:border-[#5377b6]/50 hover:text-[#5377b6]'}`;
+
   return (
     <>
-      <PageHeader eyebrow="Contact" lines={['Say', <span key="h" className="signal serif">hello.</span>]} sub={`${SITE.location}. I reply within one working day.`} model={{ file: MODELS.phone.file, rotation: [.2, -.5, 0] }} />
-      <section className="max-w-4xl mx-auto px-6">
-        <Reveal>
-          <form onSubmit={submit} className="space-y-10">
-            <div>
-              <p className="eyebrow mb-4">I&apos;m interested in</p>
-              <div className="flex flex-wrap gap-2">
-                {TYPES.map(t => (
-                  <button type="button" key={t} onClick={() => setType(t)}
-                    className={`rounded-full px-5 py-2.5 text-sm border transition ${type === t ? 'bg-signal text-bone border-fg' : 'hairline text-fg/70 hover:border-fg/40'}`}>{t}</button>
-                ))}
+      <PageHeader eyebrow="Contact" lines={['Say', <span key="h" className="serif">hello.</span>]}
+        sub="Tell me what you're building. Every message is read and answered personally."
+        model={{ file: '/models/telephone.glb', rotation: [.18, -.65, 0], fit: 3.4 }} backdrop
+        aside={<Callouts />} />
+
+      <section className="relative px-6 md:px-[4vw] pb-6">
+        {/* topographic lines drifting behind the form, as behind the home page's approach cards */}
+        <div className="pointer-events-none absolute -inset-x-[4vw] -top-20 bottom-0 [mask-image:linear-gradient(to_bottom,transparent,#000_15%,#000_80%,transparent)]"><Lazy><ContourField /></Lazy></div>
+
+        <div className="relative grid lg:grid-cols-[1fr_1.45fr] gap-6">
+          {/* left: the studio, right now */}
+          <div className="flex flex-col gap-6">
+            <Reveal>
+              <div className="rounded-[28px] border border-black/10 bg-[#f3f1ec]/70 backdrop-blur-md p-8 shadow-[0_30px_60px_-40px_rgba(31,49,96,.45)]">
+                <p className="mono text-[11px] uppercase tracking-[.18em] text-black/45 mb-6">Right now</p>
+                <div className="flex items-center gap-3 text-lg">
+                  <span className="relative flex h-2.5 w-2.5">
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#5377b6] opacity-60" />
+                    <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-[#5377b6]" />
+                  </span>
+                  {SITE.status.label}
+                </div>
+                <p className="mt-2 text-black/50">{SITE.status.next}</p>
+                <div className="mt-8 grid grid-cols-2 gap-6 border-t border-black/10 pt-6">
+                  <div><p className="mono text-[10px] uppercase tracking-[.18em] text-black/40 mb-2">Studio time</p><p className="display text-4xl tabular-nums">{time || '··:··'}</p><p className="text-sm text-black/45 mt-1">IST · GMT+5:30</p></div>
+                  <div><p className="mono text-[10px] uppercase tracking-[.18em] text-black/40 mb-2">Response</p><p className="display text-4xl"><span className="serif">24h</span></p><p className="text-sm text-black/45 mt-1">{SITE.location}</p></div>
+                </div>
               </div>
+            </Reveal>
+            <Reveal delay={.08}>
+              <div className="rounded-[28px] border border-black/10 bg-[#f3f1ec]/70 backdrop-blur-md p-8">
+                <p className="mono text-[11px] uppercase tracking-[.18em] text-black/45 mb-6">What happens next</p>
+                <ol className="space-y-6">
+                  {NEXT.map(([t, d], i) => (
+                    <li key={t} className="grid grid-cols-[2.5rem_1fr] gap-2">
+                      <span className="display text-2xl text-[#5377b6]/70">0{i + 1}</span>
+                      <div><p className="text-lg">{t}</p><p className="text-black/50 text-[15px] leading-relaxed">{d}</p></div>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            </Reveal>
+          </div>
+
+          {/* right: the form */}
+          <Reveal delay={.12}>
+            <form onSubmit={submit} className="h-full rounded-[28px] border border-black/10 bg-[#f3f1ec]/75 backdrop-blur-md p-8 md:p-12 shadow-[0_40px_80px_-50px_rgba(31,49,96,.55)] space-y-10">
+              <div>
+                <p className="mono text-[11px] uppercase tracking-[.18em] text-black/45 mb-4">I&apos;m interested in</p>
+                <div className="flex flex-wrap gap-2">{TYPES.map(t => <button type="button" key={t} onClick={() => setType(t)} className={chip(type === t)}>{t}</button>)}</div>
+              </div>
+              <div className="grid md:grid-cols-3 gap-8">
+                <label className="relative block"><input required name="name" placeholder="Your name" className={field} /><span className={label}>Your name</span></label>
+                <label className="relative block"><input required type="email" name="email" placeholder="Email" className={field} /><span className={label}>Email</span></label>
+                <label className="relative block"><input type="tel" name="phone" inputMode="tel" autoComplete="tel" pattern="[0-9+()\s-]{7,}" title="Digits, spaces, +, - and brackets" placeholder="Phone" className={field} /><span className={label}>Phone</span></label>
+              </div>
+              <label className="relative block"><textarea required name="message" rows={4} placeholder="Tell me about the project" className={`${field} resize-none`} /><span className={label}>Tell me about the project</span></label>
+              <div>
+                <p className="mono text-[11px] uppercase tracking-[.18em] text-black/45 mb-4">Budget</p>
+                <div className="flex flex-wrap gap-2">{BUDGETS.map(b => <button type="button" key={b} onClick={() => setBudget(b)} className={chip(budget === b)}>{b}</button>)}</div>
+              </div>
+              <div className="flex flex-wrap items-center gap-6 pt-2">
+                <button className="group inline-flex items-center gap-3 rounded-full bg-[#141414] text-white px-9 py-4 font-medium transition-colors duration-300 hover:bg-[#5377b6]">
+                  {sent ? 'Opening your mail app…' : 'Send message'}
+                  <span className="transition-transform duration-300 group-hover:translate-x-1">→</span>
+                </button>
+                <p className="text-sm text-black/45">Opens your mail app with everything filled in.</p>
+              </div>
+            </form>
+          </Reveal>
+        </div>
+
+        <Reveal>
+          <div className="relative mt-24">
+            <p className="mono text-[11px] uppercase tracking-[.18em] text-black/45 flex items-center gap-4 mb-6"><span className="h-px w-10 bg-black/25" />Or just write</p>
+            <a href={`mailto:${SITE.email}`} className="group relative inline-block display text-[9vw] md:text-[6.4vw] leading-[1.05] tracking-[-.03em]">
+              {SITE.email.split('@')[0]}<span className="serif">@</span>{SITE.email.split('@')[1]}
+              <span className="absolute left-0 -bottom-1 h-[3px] w-0 bg-[#5377b6] transition-all duration-700 ease-[cubic-bezier(.16,1,.3,1)] group-hover:w-full" />
+            </a>
+            <div className="mt-8 flex flex-wrap gap-3">
+              {SITE.socials.map(s => <a key={s.label} href={s.href} target="_blank" rel="noreferrer" className="rounded-full border border-black/12 px-5 py-2.5 text-sm text-black/65 transition-colors hover:border-[#5377b6] hover:text-[#5377b6]">{s.label} ↗</a>)}
             </div>
-            <div className="grid md:grid-cols-2 gap-10">
-              <input required name="name" placeholder="Your name" className={field} />
-              <input required type="email" name="email" placeholder="Email" className={field} />
-            </div>
-            <textarea required name="message" rows={4} placeholder="Tell me about the project" className={field} />
-            <button className="rounded-full bg-signal text-bone px-10 py-4 font-medium hover:brightness-110 transition">{sent ? 'Opening your mail app…' : 'Send message'}</button>
-          </form>
+          </div>
         </Reveal>
-        <Reveal><a href={`mailto:${SITE.email}`} className="block mt-24 display text-4xl md:text-7xl">{SITE.email}</a></Reveal>
       </section>
     </>
   );

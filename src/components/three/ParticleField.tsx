@@ -1,5 +1,6 @@
 'use client';
-import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
+import { Canvas } from './PausableCanvas';
 import { useMemo, useRef } from 'react';
 import * as THREE from 'three';
 
@@ -12,7 +13,7 @@ function Particles() {
   const { home, pos, vel, colors } = useMemo(() => {
     const home = new Float32Array(COUNT * 3), pos = new Float32Array(COUNT * 3), vel = new Float32Array(COUNT * 3);
     const colors = new Float32Array(COUNT * 3);
-    const a = new THREE.Color('#f5f5f7'), b = new THREE.Color('#86868b');
+    const a = new THREE.Color('#5377b6'), b = new THREE.Color('#1f3160');
     for (let i = 0; i < COUNT; i++) {
       const y = 1 - (i / (COUNT - 1)) * 2, r = Math.sqrt(1 - y * y), th = i * 2.39996;
       const R = 1.6 + (Math.random() - .5) * .08;
@@ -49,7 +50,7 @@ function Particles() {
         <bufferAttribute attach="attributes-position" args={[pos, 3]} />
         <bufferAttribute attach="attributes-color" args={[colors, 3]} />
       </bufferGeometry>
-      <pointsMaterial size={0.018} vertexColors transparent opacity={.9} depthWrite={false} blending={THREE.AdditiveBlending} />
+      <pointsMaterial size={0.018} vertexColors transparent opacity={.9} depthWrite={false} blending={THREE.NormalBlending} />
     </points>
   );
 }

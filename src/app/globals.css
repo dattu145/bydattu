@@ -2,26 +2,26 @@
 
 /* One calm palette, no theme switching: stone, ink, charcoal. */
 :root {
-  --stone: #07070a;
-  --stone-2: #101015;
-  --ink: #f2f2f5;
-  --char: #101015;
-  --mute: #8b8b98;
-  --acid: #e3c58a;
+  --stone: #f3f1ec;
+  --stone-2: #e9e6df;
+  --ink: #141414;
+  --char: #e9e6df;
+  --mute: #6b6b73;
+  --acid: #5377b6;
   --bg: var(--stone);
   --fg: var(--ink);
-  --nf-display: 'Space Grotesk Variable', system-ui, sans-serif;
-  --nf-body: 'Space Grotesk Variable', system-ui, sans-serif;
+  --nf-display: 'Google Sans Flex Variable', system-ui, sans-serif;
+  --nf-body: 'Google Sans Flex Variable', system-ui, sans-serif;
   --nf-mono: 'Space Mono', ui-monospace, monospace;
 }
 
 @theme inline {
-  --color-stone: #07070a;
-  --color-stone-2: #101015;
-  --color-ink: #f2f2f5;
-  --color-char: #101015;
-  --color-mute: #8b8b98;
-  --color-acid: #e3c58a;
+  --color-stone: #f3f1ec;
+  --color-stone-2: #e9e6df;
+  --color-ink: #141414;
+  --color-char: #e9e6df;
+  --color-mute: #6b6b73;
+  --color-acid: #5377b6;
   --color-fg: var(--fg);
   --color-bg: var(--bg);
   /* legacy name kept so older class names still resolve to the new palette */
@@ -34,37 +34,37 @@
 
 html { background: var(--stone); }
 body { color: var(--ink); background: transparent; font-family: var(--nf-body); -webkit-font-smoothing: antialiased; overflow-x: hidden; }
-::selection { background: #e3c58a; color: #07070a; }
+::selection { background: #5377b6; color: #fff; }
 html.lenis, html.lenis body { height: auto; }
 .lenis.lenis-smooth { scroll-behavior: auto !important; }
 
 /* Huge editorial serif headlines */
-.display { font-family: var(--nf-display); font-weight: 500; letter-spacing: -0.055em; line-height: .9; }
+.display { font-family: var(--nf-display); font-weight: 500; letter-spacing: -0.035em; line-height: .95; }
 /* accent words: same family, hollow outline for contrast */
 /* accent words: same face, lighter weight, muted tone */
-.serif { font-family: var(--nf-display); font-weight: 300; color: var(--mute); }
-.on-dark .serif { color: rgba(244, 245, 247, .5); }
+.serif { font-family: var(--nf-display); font-weight: 200; color: #5377b6; }
+.on-dark .serif { color: #5377b6; }
 .eyebrow { font-family: var(--nf-mono); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--mute); }
 .mono { font-family: var(--nf-mono); }
 .signal { color: inherit; }
 /* holographic accent text */
-.acid { color: #e3c58a; }
+.acid { color: #5377b6; }
 .hl { background: linear-gradient(transparent 62%, var(--acid) 62%, var(--acid) 92%, transparent 92%); }
 
 .outline-text { color: var(--mute); }
-.hairline { border-color: rgba(255, 255, 255, .12); }
-.on-dark .hairline, .on-dark.hairline { border-color: rgba(255, 255, 255, .14); }
+.hairline { border-color: rgba(20, 20, 20, .12); }
+.on-dark .hairline, .on-dark.hairline { border-color: rgba(20, 20, 20, .14); }
 
 .glass {
-  background: rgba(16, 16, 21, .6);
+  background: rgba(243, 241, 236, .7);
   backdrop-filter: saturate(140%) blur(16px);
   -webkit-backdrop-filter: saturate(140%) blur(16px);
-  border: 1px solid rgba(255, 255, 255, .1);
+  border: 1px solid rgba(20, 20, 20, .1);
 }
 .ticks { position: relative; }
 
 /* split-text helpers used by GSAP */
-.split-line { display: block; overflow: hidden; padding-bottom: .06em; }
+.split-line { display: block; overflow: hidden; padding-bottom: .2em; margin-bottom: -.14em; }   /* room for descenders (g, y, p) */
 .split-char { display: inline-block; will-change: transform; }
 
 .grain::after {
@@ -76,10 +76,24 @@ html.lenis, html.lenis body { height: auto; }
 @keyframes marquee { to { transform: translateX(-50%); } }
 
 .prose-dark h2 { font-family: var(--nf-display); font-weight: 500; font-size: 2rem; letter-spacing: -.03em; margin: 2.5rem 0 1rem; }
-.prose-dark p, .prose-dark li { color: #b4b4c0; line-height: 1.8; margin-bottom: 1rem; }
+.prose-dark p, .prose-dark li { color: #4a4a52; line-height: 1.8; margin-bottom: 1rem; }
 .prose-dark strong { color: var(--ink); font-weight: 600; }
 .prose-dark ol { list-style: decimal; padding-left: 1.25rem; }
+.prose-dark ol li::marker { color: #5377b6; }
+.prose-dark h2::before { content: ""; display: block; width: 2.5rem; height: 1px; background: #5377b6; margin-bottom: 1rem; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+@keyframes patrol { from { left: 4vw; } to { left: calc(96vw - 8vh); } }
+@keyframes blink { 50% { opacity: 0; } }
+
+@keyframes fadeUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+
+/* cloudy top edge for full-bleed 3D scenes: a gradient pushed around by turbulence, used as a mask */
+.puppet-fade {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 1000' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23000' stop-opacity='0'/%3E%3Cstop offset='.06' stop-color='%23000' stop-opacity='0'/%3E%3Cstop offset='.3' stop-color='%23000' stop-opacity='1'/%3E%3C/linearGradient%3E%3Cfilter id='c' x='-10%25' y='-10%25' width='120%25' height='120%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.004 .012' numOctaves='4' seed='3'/%3E%3CfeDisplacementMap in='SourceGraphic' scale='140' xChannelSelector='R' yChannelSelector='G'/%3E%3CfeGaussianBlur stdDeviation='14'/%3E%3C/filter%3E%3C/defs%3E%3Crect x='-60' y='-60' width='1120' height='1120' fill='url(%23g)' filter='url(%23c)'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 1000' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23000' stop-opacity='0'/%3E%3Cstop offset='.06' stop-color='%23000' stop-opacity='0'/%3E%3Cstop offset='.3' stop-color='%23000' stop-opacity='1'/%3E%3C/linearGradient%3E%3Cfilter id='c' x='-10%25' y='-10%25' width='120%25' height='120%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.004 .012' numOctaves='4' seed='3'/%3E%3CfeDisplacementMap in='SourceGraphic' scale='140' xChannelSelector='R' yChannelSelector='G'/%3E%3CfeGaussianBlur stdDeviation='14'/%3E%3C/filter%3E%3C/defs%3E%3Crect x='-60' y='-60' width='1120' height='1120' fill='url(%23g)' filter='url(%23c)'/%3E%3C/svg%3E");
+  -webkit-mask-size: 100% 100%; mask-size: 100% 100%;
 }

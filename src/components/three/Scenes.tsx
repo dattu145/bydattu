@@ -1,14 +1,18 @@
 'use client';
-import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
+import { Canvas } from './PausableCanvas';
 import { useGLTF, Environment } from '@react-three/drei';
 import { Suspense, useEffect, useMemo, useRef, type MutableRefObject } from 'react';
 import * as THREE from 'three';
+import { clone as skClone } from 'three/examples/jsm/utils/SkeletonUtils.js';
+import { sketchFrag } from './HeroBlob';
 
 type Ref = MutableRefObject<number>;
 
 /** Clone + centre + scale a GLTF scene to `fit` units (inside a wrapper group). */
-function fitted(scene: THREE.Object3D, fit: number, rot: [number, number, number] = [0, 0, 0]) {
-  const s = scene.clone(true);
+function fitted(scene: THREE.Object3D, fit: number, rot: [number, number, number] = [0, 0, 0], keep?: (o: THREE.Object3D) => boolean) {
+  const s = skClone(scene);            // skeleton-aware clone (plain clone breaks rigged meshes)
+  if (keep) { const drop: THREE.Object3D[] = []; s.traverse(o => { if ((o as THREE.Mesh).isMesh && !keep(o)) drop.push(o); }); drop.forEach(o => o.removeFromParent()); }
   s.rotation.set(...rot);
   s.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(s);
@@ -198,12 +202,77 @@ function stepRope(r: Rope, top: THREE.Vector3, dt: number) {
   r.pts[0].copy(top);
 }
 
-const ITEMS = [
-  { url: '/models/macintosh.glb', fit: .78, rot: [0, Math.PI + .5, 0] as [number, number, number], label: 'Websites', len: 2.9 },
-  { url: '/models/phone.glb', fit: .78, rot: [0, -.4, 0] as [number, number, number], label: 'Apps & AI', len: 3.5 },
-  { url: '/models/bag.glb', fit: .78, rot: [0, .4, 0] as [number, number, number], label: 'Commerce', len: 3.15 },
-  { url: '/models/keycap.glb', fit: .78, rot: [-.5, .3, 0] as [number, number, number], label: 'Software', len: 3.8 },
+// what hangs from each string: two 3D models and three service images (4:5 cards). Order = Tip_1..Tip_5.
+type Item = { url?: string; img?: string; fit: number; rot: [number, number, number]; label: string; len: number };
+const ITEMS: Item[] = [
+  { url: '/models/macintosh.glb', fit: 1.05, rot: [0, Math.PI + .5, 0], label: 'Websites', len: 2.3 },
+  { img: '/images/puppet/brand.png', fit: 1.25, rot: [0, 0, 0], label: 'Brand & Marketing', len: 3.5 },
+  { url: '/models/bag.glb', fit: 1.05, rot: [0, .4, 0], label: 'Commerce', len: 4.0 },
+  { img: '/images/puppet/software.png', fit: 1.25, rot: [0, 0, 0], label: 'Software & AI', len: 2.6 },
+  { img: '/images/puppet/design.png', fit: 1.25, rot: [0, 0, 0], label: 'Design', len: 3.0 },
 ];
+
+/** a hanging image card (4:5). Until the photo exists it shows a paper card with the service name in blue. */
+function imageCard(it: Item) {
+  const h = it.fit, w = h * .8, g = new THREE.Group();
+  const mat = new THREE.MeshBasicMaterial({ color: '#ffffff', side: THREE.DoubleSide, toneMapped: false });   // unlit: photos keep their true colour
+  // fallback face drawn on a canvas
+  const c = document.createElement('canvas'); c.width = 400; c.height = 500;
+  const x = c.getContext('2d')!;
+  x.fillStyle = '#f6f4f0'; x.fillRect(0, 0, 400, 500);
+  x.strokeStyle = 'rgba(83,119,182,.8)'; x.lineWidth = 3; x.strokeRect(14, 14, 372, 472);
+  x.fillStyle = '#3d5f9e'; x.font = '400 42px system-ui, sans-serif'; x.textAlign = 'center';
+  it.label.split(' & ').forEach((t, k, a) => x.fillText(k < a.length - 1 ? t + ' &' : t, 200, 250 + (k - (a.length - 1) / 2) * 48));
+  const fb = new THREE.CanvasTexture(c); fb.colorSpace = THREE.SRGBColorSpace; mat.map = fb;
+  new THREE.TextureLoader().load(it.img!, t => { t.colorSpace = THREE.SRGBColorSpace; mat.map = t; mat.needsUpdate = true; }, undefined, () => {});
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+  // thin card edge so it reads as a physical print, not a floating texture
+  const edge = new THREE.Mesh(new THREE.BoxGeometry(w + .03, h + .03, .02), new THREE.MeshStandardMaterial({ color: '#e9e6df', roughness: .9 }));
+  edge.position.z = -.012; face.position.z = .001;
+  g.add(edge, face);
+  g.userData.tie = new THREE.Vector3(0, h / 2 + .015, 0);   // string meets the middle of the top edge
+  return g;
+}
+
+/** the point a thread is tied to: the highest vertex of the object, preferring the most central one, so
+ *  the string meets the surface with no visible gap */
+function topPoint(g: THREE.Object3D) {
+  g.updateMatrixWorld(true);
+  const v = new THREE.Vector3(), pts: THREE.Vector3[] = [];
+  g.traverse(o => {
+    const m = o as THREE.Mesh; if (!m.isMesh || !m.visible) return;
+    const pos = m.geometry.attributes.position, step = Math.max(1, Math.floor(pos.count / 4000));
+    for (let i = 0; i < pos.count; i += step) pts.push(v.fromBufferAttribute(pos, i).applyMatrix4(m.matrixWorld).clone());
+  });
+  const box = new THREE.Box3().setFromPoints(pts), maxY = box.max.y, eps = (box.max.y - box.min.y) * .15;
+  const c = box.getCenter(new THREE.Vector3());
+  // tie exactly above the centre: height = top surface found among the vertices in the upper band
+  let y = -Infinity; const sz = box.getSize(new THREE.Vector3()), rr = Math.max(sz.x, sz.z) * .35;
+  for (const p of pts) if (p.y > maxY - eps && Math.hypot(p.x - c.x, p.z - c.z) < rr) y = Math.max(y, p.y);
+  return new THREE.Vector3(c.x, Number.isFinite(y) ? y : maxY, c.z);
+}
+
+// pencil-sketch material for the rigged hand: the construction section's graphite shader, with skinning
+const sketchSkinVert = /* glsl */ `
+  #include <common>
+  #include <skinning_pars_vertex>
+  varying vec3 vN, vV; varying vec2 vUv;
+  void main(){
+    vUv = uv;
+    #include <skinbase_vertex>
+    #include <begin_vertex>
+    #include <beginnormal_vertex>
+    #include <skinnormal_vertex>
+    #include <skinning_vertex>
+    vec4 w = modelMatrix * vec4(transformed, 1.);
+    vN = normalize(mat3(modelMatrix) * objectNormal); vV = cameraPosition - w.xyz;
+    gl_Position = projectionMatrix * viewMatrix * w;
+  }
+`;
+const sketchHand = () => new THREE.ShaderMaterial({
+  vertexShader: sketchSkinVert, fragmentShader: sketchFrag, side: THREE.DoubleSide,
+  uniforms: { uMap: { value: null }, uHasMap: { value: 0 }, uTime: { value: 0 }, uMelt: { value: 0 }, uAssemble: { value: 1 }, uRes: { value: new THREE.Vector2(1, 1) } },
+});
 
 /** A thread drawn as a real shaded tube, rebuilt from the rope points every frame. */
 function Thread({ rope }: { rope: Rope }) {
@@ -220,34 +289,50 @@ function Thread({ rope }: { rope: Rope }) {
 
 function Puppet({ lift }: { lift: Ref }) {
   const { pointer } = useThree();
-  const handScene = useGLTF('/models/hand-rig.glb').scene;   // posed in Blender, fingertip empties Tip_1..Tip_4
-  const s0 = useGLTF(ITEMS[0].url).scene, s1 = useGLTF(ITEMS[1].url).scene, s2 = useGLTF(ITEMS[2].url).scene, s3 = useGLTF(ITEMS[3].url).scene;
+  const handScene = useGLTF('/models/hand-rig2.glb').scene;  // rigged in Blender: Palm + F1..F5 (two bones each), Tip_1..Tip_5
+  const mac = useGLTF('/models/macintosh.glb').scene, bag = useGLTF('/models/bag.glb').scene;
   const hand = useMemo(() => {
-    const g = fitted(handScene, 4.6);
+    const g = fitted(handScene, 4.0);
     const thread = new THREE.MeshStandardMaterial({ color: '#d6d6de', roughness: .35, metalness: .6 });
-    // clay for the hand; the wraps modelled in Blender keep a dark thread look
-    g.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh) m.material = m.name.startsWith('Wrap') ? thread : porcelain(); });
+    // pencil sketch for the hand; the thread wraps stay metal-thread
+    g.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh) { m.material = m.name.startsWith('Wrap') ? thread : sketchHand(); m.frustumCulled = false; } });
+    g.updateMatrixWorld(true);
+    const bp = new THREE.Vector3(), op = new THREE.Vector3();
+    for (let n = 1; n <= 5; n++) {
+      const b0 = g.getObjectByName(`F${n}_0`), b1 = g.getObjectByName(`F${n}_1`); if (!b0 || !b1) continue;
+      const parts: THREE.Object3D[] = [];
+      g.traverse(o => { if (o.name === `Tip_${n}` || o.name.startsWith(`Wrap_${n}_`)) parts.push(o); });
+      parts.forEach(o => {
+        o.getWorldPosition(op);
+        const d1 = op.distanceTo(b1.getWorldPosition(bp)), d0 = op.distanceTo(b0.getWorldPosition(bp));
+        (d1 < d0 ? b1 : b0).attach(o);
+      });
+    }
     return g;
   }, [handScene]);
-  const objs = useMemo(() => [s0, s1, s2, s3].map((sc, i) => {
-    const g = fitted(sc, ITEMS[i].fit, ITEMS[i].rot);
+  const objs = useMemo(() => ITEMS.map(it => {
+    if (it.img) return imageCard(it);
+    const g = fitted(it.url!.includes('bag') ? bag : mac, it.fit, it.rot);
     // the bag ships with a real brand print: strip it to plain charcoal paper
-    if (ITEMS[i].url.includes('bag')) g.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh) m.material = new THREE.MeshStandardMaterial({ color: '#0f0f11', roughness: .7 }); });
+    if (it.url!.includes('bag')) g.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh) m.material = new THREE.MeshStandardMaterial({ color: '#0f0f11', roughness: .7 }); });
     return g;
-  }), [s0, s1, s2, s3]);
-  // half-height of each object, so its top sits exactly on the knot
-  const halfH = useMemo(() => objs.map(o => new THREE.Box3().setFromObject(o).getSize(new THREE.Vector3()).y / 2), [objs]);
+  }), [mac, bag]);
+  // where each thread ties on: the object's own top point (offset so it sits exactly at the rope end)
+  const ties = useMemo(() => objs.map(o => (o.userData.tie as THREE.Vector3 | undefined) ?? topPoint(o)), [objs]);
 
-  // fingertip markers placed in Blender: exact, no guessing
   const handMats = useMemo(() => {
     const out: THREE.ShaderMaterial[] = [];
     hand.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh && (m.material as THREE.ShaderMaterial).isShaderMaterial) out.push(m.material as THREE.ShaderMaterial); });
-    // crack density relative to the raw model size (hand-rig.glb is in centimetres)
-    const size = new THREE.Box3().setFromObject(hand.children[0]).getSize(new THREE.Vector3()).length() / hand.scale.x;
-    out.forEach(m => { m.uniforms.uScale.value = 6 / Math.max(size, 1e-3); });
     return out;
   }, [hand]);
-  const tipNodes = useMemo(() => [1, 2, 3, 4].map(n => hand.getObjectByName(`Tip_${n}`) ?? null), [hand]);
+  // finger bones and their rest pose, for a small idle curl
+  const bones = useMemo(() => [1, 2, 3, 4, 5].flatMap(n => [0, 1].map(k => {
+    const b = hand.getObjectByName(`F${n}_${k}`) as THREE.Bone | undefined;
+    return b ? { b, rest: b.quaternion.clone(), n, k } : null;
+  })).filter(Boolean) as { b: THREE.Bone; rest: THREE.Quaternion; n: number; k: number }[], [hand]);
+  const qTmp = useMemo(() => new THREE.Quaternion(), []), xAxis = useMemo(() => new THREE.Vector3(1, 0, 0), []);
+  const { size } = useThree();
+  const tipNodes = useMemo(() => [1, 2, 3, 4, 5].map(n => hand.getObjectByName(`Tip_${n}`) ?? null), [hand]);
   const ropes = useMemo(() => ITEMS.map(it => makeRope(new THREE.Vector3(0, 1, 0), it.len)), []);
   const items = useRef<(THREE.Group | null)[]>([]);
   const handRef = useRef<THREE.Group>(null!);
@@ -258,9 +343,17 @@ function Puppet({ lift }: { lift: Ref }) {
 
   useFrame((s, delta) => {
     const dt = Math.min(delta, 1 / 30);
-    handMats.forEach(m => { m.uniforms.uTime.value += dt; });
-    pos.x = THREE.MathUtils.damp(pos.x, 1.1 + pointer.x * 1.4, 4, dt);
-    pos.y = THREE.MathUtils.damp(pos.y, 2.75 + pointer.y * .2 + lift.current * .7, 4, dt);
+    handMats.forEach(m => { m.uniforms.uTime.value += dt; m.uniforms.uRes.value.set(size.width * s.viewport.dpr, size.height * s.viewport.dpr); });
+    // fingers flex a little on their own (each on its own rhythm), and curl more while you hold to lift
+    const et = s.clock.elapsedTime;
+    bones.forEach(({ b, rest, n, k }) => {
+      const a = Math.sin(et * 1.3 + n * 1.1 + k * .6) * (n === 5 ? .1 : .14) + lift.current * .18;
+      b.quaternion.copy(rest).multiply(qTmp.setFromAxisAngle(xAxis, a));
+    });
+    // pointer is clamped to the canvas, so leaving the section never drags the hand off-screen
+    const px = THREE.MathUtils.clamp(pointer.x, -1, 1), py = THREE.MathUtils.clamp(pointer.y, -1, 1);
+    pos.x = THREE.MathUtils.damp(pos.x, .8 + px * 1.1, 4, dt);
+    pos.y = THREE.MathUtils.damp(pos.y, 2.75 + py * .2 + lift.current * .7, 4, dt);
     const vx = (pos.x - lastX.current) / dt; lastX.current = pos.x;
     const h = handRef.current;
     h.position.copy(pos);
@@ -290,7 +383,7 @@ function Puppet({ lift }: { lift: Ref }) {
       {ropes.map((r, i) => <Thread key={i} rope={r} />)}
       {objs.map((o, i) => (
         <group key={i} ref={el => { items.current[i] = el; }}>
-          <group position={[0, -halfH[i], 0]}
+          <group position={[-ties[i].x, -ties[i].y, -ties[i].z]}
             onClick={() => { window.location.href = '/services'; }}
             onPointerOver={() => (document.body.style.cursor = 'pointer')} onPointerOut={() => (document.body.style.cursor = '')}>
             <primitive object={o} />
@@ -326,4 +419,4 @@ export function PuppetScene() {
   );
 }
 
-['/models/hand.glb', '/models/hand-rig.glb', '/models/macintosh.glb', '/models/phone.glb', '/models/bag.glb', '/models/keycap.glb'].forEach(u => useGLTF.preload(u));
+['/models/hand.glb', '/models/hand-rig2.glb', '/models/macintosh.glb', '/models/megaphone.glb', '/models/bag.glb', '/models/keycap.glb', '/models/pen.glb'].forEach(u => useGLTF.preload(u));
