@@ -1,0 +1,471 @@
+{
+  "am-aha": {
+    "videos": [
+      {
+        "src": "/work/am-aha/moment-01-matka-lid-lift.mp4",
+        "poster": "/work/am-aha/moment-01-matka-lid-lift-poster.webp",
+        "label": "matka lid lift",
+        "seconds": 13.4
+      },
+      {
+        "src": "/work/am-aha/moment-02-am-aha-wordplay.mp4",
+        "poster": "/work/am-aha/moment-02-am-aha-wordplay-poster.webp",
+        "label": "am aha wordplay",
+        "seconds": 8.6
+      },
+      {
+        "src": "/work/am-aha/moment-03-pour-sip-aha-rail.mp4",
+        "poster": "/work/am-aha/moment-03-pour-sip-aha-rail-poster.webp",
+        "label": "pour sip aha rail",
+        "seconds": 11.1
+      },
+      {
+        "src": "/work/am-aha/moment-04-locations-chapters.mp4",
+        "poster": "/work/am-aha/moment-04-locations-chapters-poster.webp",
+        "label": "locations chapters",
+        "seconds": 10.4
+      },
+      {
+        "src": "/work/am-aha/moment-05-seats-reveal.mp4",
+        "poster": "/work/am-aha/moment-05-seats-reveal-poster.webp",
+        "label": "seats reveal",
+        "seconds": 5.2
+      }
+    ],
+    "images": [
+      {
+        "src": "/work/am-aha/moment-01-matka-lid-lift-lid-lift.webp",
+        "label": "matka lid lift"
+      },
+      {
+        "src": "/work/am-aha/moment-01-matka-lid-lift-pot.webp",
+        "label": "matka lid lift pot"
+      },
+      {
+        "src": "/work/am-aha/moment-01-matka-lid-lift-steam.webp",
+        "label": "matka lid lift steam"
+      },
+      {
+        "src": "/work/am-aha/moment-03-pour-sip-aha-rail-rail-1.webp",
+        "label": "pour sip aha rail"
+      },
+      {
+        "src": "/work/am-aha/moment-05-seats-reveal-seats.webp",
+        "label": "seats reveal"
+      }
+    ]
+  },
+  "athisa": {
+    "videos": [
+      {
+        "src": "/work/athisa/extra-01-home-full-scroll.mp4",
+        "poster": "/work/athisa/extra-01-home-full-scroll-poster.webp",
+        "label": "home full scroll",
+        "seconds": 10.9
+      },
+      {
+        "src": "/work/athisa/extra-02-services-page.mp4",
+        "poster": "/work/athisa/extra-02-services-page-poster.webp",
+        "label": "services page",
+        "seconds": 14
+      },
+      {
+        "src": "/work/athisa/moment-02-space-to-heal-scribble.mp4",
+        "poster": "/work/athisa/moment-02-space-to-heal-scribble-poster.webp",
+        "label": "space to heal scribble",
+        "seconds": 5.6
+      }
+    ],
+    "images": [
+      {
+        "src": "/work/athisa/extra-04-about-1.webp",
+        "label": "about"
+      },
+      {
+        "src": "/work/athisa/extra-04-about-2.webp",
+        "label": "about"
+      },
+      {
+        "src": "/work/athisa/moment-01-hero-scribble-blob-hero.webp",
+        "label": "hero scribble blob"
+      }
+    ]
+  },
+  "burnlab": {
+    "videos": [
+      {
+        "src": "/work/burnlab/extra-01-home-full-scroll.mp4",
+        "poster": "/work/burnlab/extra-01-home-full-scroll-poster.webp",
+        "label": "home full scroll",
+        "seconds": 12.8
+      },
+      {
+        "src": "/work/burnlab/extra-02-product-page.mp4",
+        "poster": "/work/burnlab/extra-02-product-page-poster.webp",
+        "label": "product page",
+        "seconds": 16.4
+      },
+      {
+        "src": "/work/burnlab/moment-02-shoppable-video.mp4",
+        "poster": "/work/burnlab/moment-02-shoppable-video-poster.webp",
+        "label": "shoppable video",
+        "seconds": 8.1
+      }
+    ],
+    "images": [
+      {
+        "src": "/work/burnlab/extra-03-dumbbell-collection-1.webp",
+        "label": "dumbbell collection"
+      },
+      {
+        "src": "/work/burnlab/extra-04-product-2.webp",
+        "label": "product"
+      },
+      {
+        "src": "/work/burnlab/extra-05-about.webp",
+        "label": "about"
+      },
+      {
+        "src": "/work/burnlab/moment-01-hero-hero-next.webp",
+        "label": "hero next"
+      }
+    ]
+  },
+  "dogobow": {
+    "videos": [
+      {
+        "src": "/work/dogobow/extra-01-hero-cursor-play.mp4",
+        "poster": "/work/dogobow/extra-01-hero-cursor-play-poster.webp",
+        "label": "hero cursor play",
+        "seconds": 23.2
+      },
+      {
+        "src": "/work/dogobow/extra-02-home-full-scroll.mp4",
+        "poster": "/work/dogobow/extra-02-home-full-scroll-poster.webp",
+        "label": "home full scroll",
+        "seconds": 25.4
+      },
+      {
+        "src": "/work/dogobow/moment-02-category-arches.mp4",
+        "poster": "/work/dogobow/moment-02-category-arches-poster.webp",
+        "label": "category arches",
+        "seconds": 10.6
+      },
+      {
+        "src": "/work/dogobow/moment-03-celebration-list.mp4",
+        "poster": "/work/dogobow/moment-03-celebration-list-poster.webp",
+        "label": "celebration list",
+        "seconds": 10
+      },
+      {
+        "src": "/work/dogobow/moment-04-kinder-world-parallax.mp4",
+        "poster": "/work/dogobow/moment-04-kinder-world-parallax-poster.webp",
+        "label": "kinder world parallax",
+        "seconds": 12.2
+      },
+      {
+        "src": "/work/dogobow/moment-05-loved-by-dogs-collage.mp4",
+        "poster": "/work/dogobow/moment-05-loved-by-dogs-collage-poster.webp",
+        "label": "loved by dogs collage",
+        "seconds": 7.8
+      }
+    ],
+    "images": [
+      {
+        "src": "/work/dogobow/moment-01-intro-loader-after-loader.webp",
+        "label": "intro loader after"
+      },
+      {
+        "src": "/work/dogobow/moment-03-celebration-list-marquee.webp",
+        "label": "celebration list marquee"
+      },
+      {
+        "src": "/work/dogobow/moment-05-loved-by-dogs-collage-collage.webp",
+        "label": "loved by dogs collage"
+      }
+    ]
+  },
+  "gummy-rituals": {
+    "videos": [
+      {
+        "src": "/work/gummy-rituals/extra-01-kids-full-scroll.mp4",
+        "poster": "/work/gummy-rituals/extra-01-kids-full-scroll-poster.webp",
+        "label": "kids full scroll",
+        "seconds": 18.5
+      },
+      {
+        "src": "/work/gummy-rituals/extra-02-adults-range.mp4",
+        "poster": "/work/gummy-rituals/extra-02-adults-range-poster.webp",
+        "label": "adults range",
+        "seconds": 10.5
+      },
+      {
+        "src": "/work/gummy-rituals/extra-03-shop-page.mp4",
+        "poster": "/work/gummy-rituals/extra-03-shop-page-poster.webp",
+        "label": "shop page",
+        "seconds": 21.2
+      },
+      {
+        "src": "/work/gummy-rituals/extra-04-product-page.mp4",
+        "poster": "/work/gummy-rituals/extra-04-product-page-poster.webp",
+        "label": "product page",
+        "seconds": 21.2
+      },
+      {
+        "src": "/work/gummy-rituals/moment-02-real-fruits-bear.mp4",
+        "poster": "/work/gummy-rituals/moment-02-real-fruits-bear-poster.webp",
+        "label": "real fruits bear",
+        "seconds": 12.6
+      },
+      {
+        "src": "/work/gummy-rituals/moment-03-daily-routine.mp4",
+        "poster": "/work/gummy-rituals/moment-03-daily-routine-poster.webp",
+        "label": "daily routine",
+        "seconds": 10.6
+      },
+      {
+        "src": "/work/gummy-rituals/moment-04-gummy-experience-cards.mp4",
+        "poster": "/work/gummy-rituals/moment-04-gummy-experience-cards-poster.webp",
+        "label": "gummy experience cards",
+        "seconds": 11.8
+      }
+    ],
+    "images": [
+      {
+        "src": "/work/gummy-rituals/extra-05-adults-hero-1.webp",
+        "label": "adults hero"
+      },
+      {
+        "src": "/work/gummy-rituals/extra-05-adults-hero-2.webp",
+        "label": "adults hero"
+      },
+      {
+        "src": "/work/gummy-rituals/moment-01-hero-pack-burst-burst-zoom.webp",
+        "label": "hero pack burst zoom"
+      },
+      {
+        "src": "/work/gummy-rituals/moment-04-gummy-experience-cards-cards-hover.webp",
+        "label": "gummy experience cards hover"
+      }
+    ]
+  },
+  "niraj-public-school": {
+    "videos": [
+      {
+        "src": "/work/niraj-public-school/moment-01-hero-book-world.mp4",
+        "poster": "/work/niraj-public-school/moment-01-hero-book-world-poster.webp",
+        "label": "hero book world",
+        "seconds": 12.3
+      },
+      {
+        "src": "/work/niraj-public-school/extra-02-campus-facilities.mp4",
+        "poster": "/work/niraj-public-school/extra-02-campus-facilities-poster.webp",
+        "label": "campus facilities",
+        "seconds": 20.9
+      },
+      {
+        "src": "/work/niraj-public-school/extra-03-primary-school.mp4",
+        "poster": "/work/niraj-public-school/extra-03-primary-school-poster.webp",
+        "label": "primary school",
+        "seconds": 19
+      },
+      {
+        "src": "/work/niraj-public-school/extra-04-gallery.mp4",
+        "poster": "/work/niraj-public-school/extra-04-gallery-poster.webp",
+        "label": "gallery",
+        "seconds": 16.1
+      },
+      {
+        "src": "/work/niraj-public-school/moment-02-roots-tree.mp4",
+        "poster": "/work/niraj-public-school/moment-02-roots-tree-poster.webp",
+        "label": "roots tree",
+        "seconds": 8.5
+      },
+      {
+        "src": "/work/niraj-public-school/moment-03-explore-sides.mp4",
+        "poster": "/work/niraj-public-school/moment-03-explore-sides-poster.webp",
+        "label": "explore sides",
+        "seconds": 7.3
+      },
+      {
+        "src": "/work/niraj-public-school/moment-04-leadership-cards.mp4",
+        "poster": "/work/niraj-public-school/moment-04-leadership-cards-poster.webp",
+        "label": "leadership cards",
+        "seconds": 8.8
+      }
+    ],
+    "images": [
+      {
+        "src": "/work/niraj-public-school/extra-05-introduction.webp",
+        "label": "introduction"
+      },
+      {
+        "src": "/work/niraj-public-school/extra-06-principals-welcome.webp",
+        "label": "principals welcome"
+      },
+      {
+        "src": "/work/niraj-public-school/extra-07-leadership.webp",
+        "label": "leadership"
+      },
+      {
+        "src": "/work/niraj-public-school/extra-08-high-school.webp",
+        "label": "high school"
+      },
+      {
+        "src": "/work/niraj-public-school/extra-09-routes.webp",
+        "label": "routes"
+      },
+      {
+        "src": "/work/niraj-public-school/moment-01-hero-book-world-book.webp",
+        "label": "hero book world"
+      },
+      {
+        "src": "/work/niraj-public-school/moment-01-hero-book-world-hero.webp",
+        "label": "hero book world"
+      }
+    ]
+  },
+  "sri-sai": {
+    "videos": [
+      {
+        "src": "/work/sri-sai/moment-03-formulation-tree.mp4",
+        "poster": "/work/sri-sai/moment-03-formulation-tree-poster.webp",
+        "label": "formulation tree",
+        "seconds": 10.1
+      },
+      {
+        "src": "/work/sri-sai/moment-04-microscope-dive.mp4",
+        "poster": "/work/sri-sai/moment-04-microscope-dive-poster.webp",
+        "label": "microscope dive",
+        "seconds": 15.2
+      },
+      {
+        "src": "/work/sri-sai/moment-05-jar-macro-iris.mp4",
+        "poster": "/work/sri-sai/moment-05-jar-macro-iris-poster.webp",
+        "label": "jar macro iris",
+        "seconds": 8
+      }
+    ],
+    "images": [
+      {
+        "src": "/work/sri-sai/moment-01-capsule-opens-hero.webp",
+        "label": "capsule opens hero"
+      },
+      {
+        "src": "/work/sri-sai/moment-02-category-cards-cards-hover.webp",
+        "label": "category cards hover"
+      }
+    ]
+  },
+  "the-curing-tree": {
+    "videos": [],
+    "images": [
+      {
+        "src": "/work/the-curing-tree/moment-01-hero-slider-hero.webp",
+        "label": "hero slider"
+      }
+    ]
+  },
+  "theos": {
+    "videos": [
+      {
+        "src": "/work/theos/moment-03-pillars-and-promise.mp4",
+        "poster": "/work/theos/moment-03-pillars-and-promise-poster.webp",
+        "label": "pillars and promise",
+        "seconds": 11.7
+      }
+    ],
+    "images": [
+      {
+        "src": "/work/theos/moment-01-hero-glass-slice-transition-eye.webp",
+        "label": "hero glass slice transition eye"
+      },
+      {
+        "src": "/work/theos/moment-01-hero-glass-slice-transition-hero.webp",
+        "label": "hero glass slice transition"
+      },
+      {
+        "src": "/work/theos/moment-02-eye-mist-turtle-mist.webp",
+        "label": "eye mist turtle"
+      },
+      {
+        "src": "/work/theos/moment-03-pillars-and-promise-gallery.webp",
+        "label": "pillars and promise gallery"
+      },
+      {
+        "src": "/work/theos/moment-03-pillars-and-promise-pillars.webp",
+        "label": "pillars and promise"
+      },
+      {
+        "src": "/work/theos/moment-04-journey-ribbon-ribbon-2.webp",
+        "label": "journey ribbon"
+      },
+      {
+        "src": "/work/theos/moment-04-journey-ribbon-ribbon.webp",
+        "label": "journey ribbon"
+      }
+    ]
+  },
+  "vana-ekantha": {
+    "videos": [
+      {
+        "src": "/work/vana-ekantha/extra-03-mango-house.mp4",
+        "poster": "/work/vana-ekantha/extra-03-mango-house-poster.webp",
+        "label": "mango house",
+        "seconds": 18.4
+      },
+      {
+        "src": "/work/vana-ekantha/moment-04-moss-branch-testimonials.mp4",
+        "poster": "/work/vana-ekantha/moment-04-moss-branch-testimonials-poster.webp",
+        "label": "moss branch testimonials",
+        "seconds": 13.5
+      },
+      {
+        "src": "/work/vana-ekantha/moment-05-route-map-draw.mp4",
+        "poster": "/work/vana-ekantha/moment-05-route-map-draw-poster.webp",
+        "label": "route map draw",
+        "seconds": 10.9
+      },
+      {
+        "src": "/work/vana-ekantha/moment-06-polaroid-footer.mp4",
+        "poster": "/work/vana-ekantha/moment-06-polaroid-footer-poster.webp",
+        "label": "polaroid footer",
+        "seconds": 9.8
+      }
+    ],
+    "images": [
+      {
+        "src": "/work/vana-ekantha/extra-04-farm-dining.webp",
+        "label": "farm dining"
+      },
+      {
+        "src": "/work/vana-ekantha/extra-05-stay.webp",
+        "label": "stay"
+      },
+      {
+        "src": "/work/vana-ekantha/extra-06-events.webp",
+        "label": "events"
+      },
+      {
+        "src": "/work/vana-ekantha/moment-01-pinned-hero-story-story.webp",
+        "label": "pinned hero story"
+      },
+      {
+        "src": "/work/vana-ekantha/moment-02-estate-floating-gallery-estate.webp",
+        "label": "estate floating gallery"
+      },
+      {
+        "src": "/work/vana-ekantha/moment-03-dining-day-to-night-dusk.webp",
+        "label": "dining day to night dusk"
+      },
+      {
+        "src": "/work/vana-ekantha/moment-05-route-map-draw-map.webp",
+        "label": "route map draw"
+      },
+      {
+        "src": "/work/vana-ekantha/moment-05-route-map-draw-route.webp",
+        "label": "route map draw"
+      }
+    ]
+  }
+}

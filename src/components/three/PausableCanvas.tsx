@@ -1,5 +1,6 @@
 'use client';
-import { createContext, useContext, useEffect, type ComponentProps } from 'react';
+import { Component, createContext, useContext, useEffect, type ComponentProps, type ReactNode } from 'react';
+import { useWebGL } from './webgl';
 import { Canvas as R3FCanvas, useThree } from '@react-three/fiber';
 
 /** Set by <Lazy>: false while the section is off-screen. Scenes outside a Lazy are always live. */
@@ -15,12 +16,22 @@ function LoopControl({ visible, mode }: { visible: boolean; mode: 'always' | 'de
 
 /** Drop-in for R3F's Canvas: the scene stays loaded but stops rendering while off-screen,
  *  so returning to it is instant and hidden sections cost nothing per frame. */
+/** A renderer that fails to start (GPU disabled, too many contexts) must never take the page down with it. */
+class GLBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  componentDidCatch(e: unknown) { console.warn('3D scene disabled:', e instanceof Error ? e.message : e); }
+  render() { return this.state.failed ? null : this.props.children; }
+}
+
 export function Canvas({ children, ...props }: ComponentProps<typeof R3FCanvas>) {
   const visible = useContext(SceneVisible);
+  const ok = useWebGL();
+  if (!ok) return null;   // no WebGL: the section keeps its layout, just without the 3D layer
   return (
-    <R3FCanvas {...props}>
+    <GLBoundary><R3FCanvas {...props}>
       <LoopControl visible={visible} mode={props.frameloop ?? 'always'} />
       {children}
-    </R3FCanvas>
+    </R3FCanvas></GLBoundary>
   );
 }

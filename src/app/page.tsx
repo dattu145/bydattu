@@ -5,14 +5,16 @@ import { motion, useTransform, useMotionValueEvent, type MotionValue } from 'fra
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import {
-  Lazy, HeroBlob, ChipBuild, ContourField, DepthParallax, ProcessShader, SilkShader, LightShader, PuppetScene, ProjectCard, Reveal, Rise, ScrollWords, VelocityMarquee, ClipReveal,
+  Lazy, HeroBlob, ChipBuild, ContourField, DepthParallax, ProcessShader, SilkShader, LightShader, PuppetScene, Reveal, Rise, ScrollWords, VelocityMarquee, ClipReveal,
   useSectionProgress as usePin, useProgressRef,
 } from '@/components/ui/Shell';
 import DotMorph from '@/components/ui/DotMorph';
+import WorkShowcase from '@/components/ui/WorkShowcase';
+import ShotStack from '@/components/ui/ShotStack';
 import dynamic from 'next/dynamic';
 import type { CraneState } from '@/components/three/CraneFlight';
 const CraneFlight = dynamic(() => import('@/components/three/CraneFlight'), { ssr: false });
-import { HOME_IMAGES, NAV, PROJECTS, SERVICES, SITE, STATS } from '@/content/site';
+import { HOME_IMAGES, NAV, SERVICES, SITE, STATS } from '@/content/site';
 
 if (typeof window !== 'undefined') gsap.registerPlugin(ScrollTrigger);
 
@@ -129,14 +131,10 @@ function Manifesto() {
           </div>
         </div>
       </div>
-      <div className="grid grid-cols-12 gap-4 md:gap-6 mt-16 items-end">
+      <div className="grid grid-cols-12 gap-10 md:gap-8 mt-16 mb-24 md:mb-72 items-end">
         {HOME_IMAGES.intro.map((im, i) => (
-          <ClipReveal key={im.image} className={['col-span-12 md:col-span-5', 'col-span-6 md:col-span-4 md:-mb-24', 'col-span-6 md:col-span-3'][i]}>
-            <div className={`relative overflow-hidden rounded-[24px] bg-char ${['aspect-[4/5]', 'aspect-[3/4]', 'aspect-square'][i]}`}>
-              <div className="absolute inset-0" style={{ background: `radial-gradient(80% 70% at ${30 + i * 20}% 30%, rgba(83,119,182,.16), transparent 70%), #e9e6df` }} />
-              <DepthParallax image={im.image} depth={im.depth} accent="transparent" strength={.03} className="absolute inset-0" />
-              <span className="absolute bottom-4 left-4 mono text-[10px] uppercase tracking-widest text-black/60">{['Studio', 'Process', 'Detail'][i]} — 0{i + 1}</span>
-            </div>
+          <ClipReveal key={im.slug} className={['col-span-12 md:col-span-4', 'col-span-12 md:col-span-4 md:-mb-24', 'col-span-12 md:col-span-4 md:-mb-48'][i]}>
+            <ShotStack shot={im} label={`${['Studio', 'Process', 'Detail'][i]} — 0${i + 1}`} className="aspect-[5/4]" />
           </ClipReveal>
         ))}
       </div>
@@ -184,37 +182,6 @@ function Process() {
             </div>
           </div>
         </div>
-      </div>
-    </section>
-  );
-}
-
-/* 4 ─ WORK: horizontal rail, with room to breathe */
-function WorkRail() {
-  const wrap = useRef<HTMLDivElement>(null);
-  const track = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const ctx = gsap.context(() => {
-      const dist = () => track.current!.scrollWidth - window.innerWidth + 64;
-      gsap.to(track.current, {
-        x: () => -dist(), ease: 'none',
-        scrollTrigger: { trigger: wrap.current, start: 'top top', end: () => `+=${dist()}`, pin: true, scrub: 1, invalidateOnRefresh: true },
-      });
-    });
-    return () => ctx.revert();
-  }, []);
-  return (
-    <section ref={wrap} className="relative h-screen overflow-hidden flex flex-col justify-center pt-24">
-      <div className="px-5 md:px-[4vw] flex items-end justify-between mb-8 gap-6">
-        <div>
-          <SectionLabel n="03">Selected work</SectionLabel>
-          <h2 className="display text-[10vw] md:text-[4.6vw] mt-4">Things I&apos;ve <span className="serif">built</span></h2>
-        </div>
-        <Link href="/work" className="mono text-xs uppercase tracking-widest border-b hairline pb-1 shrink-0">All projects →</Link>
-      </div>
-      <div ref={track} className="flex gap-6 pl-5 md:pl-[4vw] w-max">
-        {PROJECTS.map((p, i) => <div key={p.slug} className="w-[78vw] md:w-[42vw] shrink-0"><ProjectCard p={p} i={i} large /></div>)}
-        <Link href="/work" className="w-[60vw] md:w-[22vw] shrink-0 aspect-[16/10] self-center rounded-[28px] border hairline grid place-items-center display text-4xl hover:bg-[#141414] hover:text-[#f3f1ec] transition-colors">All work →</Link>
       </div>
     </section>
   );
@@ -292,19 +259,14 @@ function Numbers() {
 
 /* 7 ─ STATEMENT: a big quote with an image window */
 function Statement() {
-  const [noImg, setNoImg] = useState(false);
   return (
     <section className="px-5 md:px-[4vw] py-20 grid md:grid-cols-12 gap-10 items-center">
-      <div className="md:col-span-4">
+      <div className="md:col-span-5">
         <ClipReveal>
-          <div className="relative aspect-[3/4] rounded-[24px] overflow-hidden bg-char">
-            {noImg
-              ? <div className="absolute inset-0" style={{ background: 'radial-gradient(70% 60% at 40% 35%, rgba(83,119,182,.2), transparent 70%), #e9e6df' }} />
-              : <img src={HOME_IMAGES.quote} alt="" className="absolute inset-0 w-full h-full object-cover" onError={() => setNoImg(true)} />}
-          </div>
+          <ShotStack shot={HOME_IMAGES.quote} label="Belief" className="aspect-[5/4]" />
         </ClipReveal>
       </div>
-      <div className="md:col-span-8">
+      <div className="md:col-span-7">
         <SectionLabel n="06">Belief</SectionLabel>
         <ScrollWords className="display text-[9vw] md:text-[4.2vw] !leading-[1.05] mt-8"
           text="Good design is invisible until it's gone. I build the parts nobody notices, so the parts everybody loves can shine." />
@@ -362,7 +324,7 @@ export default function Home() {
         { label: 'Shopify', icon: '/icons/stack/shopify.svg' }, { label: 'AI Systems', icon: '/icons/stack/ai.svg' },
         { label: 'Motion', icon: '/icons/stack/framer.svg' }, { label: 'Blender', icon: '/icons/stack/blender.svg' },
       ]} />
-      <WorkRail />
+      <WorkShowcase />
       <Capabilities />
       <Numbers />
       <Statement />

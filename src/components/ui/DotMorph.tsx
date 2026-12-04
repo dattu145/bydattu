@@ -70,7 +70,8 @@ export default function DotMorph({ scroll, crane, className = '' }: { scroll?: R
       const A = SHAPES[k % SHAPES.length], B = SHAPES[(k + 1) % SHAPES.length];
       const S = Math.min(W, H) * .38, ox = W / 2, oy = H / 2, sc = scroll?.current ?? 0;
       g.globalAlpha = 1;
-      const spin = t * .12;
+      // the ring turns at one steady speed, measured from when it formed (an absolute clock made the turn jump on long visits)
+      const spin = k % 4 === 0 ? (t - k * per) * .12 : 0, sc0 = Math.cos(spin), ss0 = Math.sin(spin);
       // soft core disc
       const ce = ease(cl(u / MOVE)), core = CORE[k % 4] + (CORE[(k + 1) % 4] - CORE[k % 4]) * ce;
       if (core > .01) { g.fillStyle = 'rgba(20,20,20,.08)'; g.beginPath(); g.arc(ox, oy, core * S, 0, 7); g.fill(); }
@@ -78,11 +79,9 @@ export default function DotMorph({ scroll, crane, className = '' }: { scroll?: R
       const cr = crane?.current, bb = c.getBoundingClientRect(), cx = cr?.on ? (cr.x - bb.left - W / 2) / S : 99, cy = cr?.on ? (cr.y - bb.top - H / 2) / S : 99;
       A.forEach((a, i) => {
         const b = B[i], e = ease(cl((u - i * STAG) / (MOVE - N * STAG)));
-        let x = a.x + (b.x - a.x) * e, y = a.y + (b.y - a.y) * e;
+        const ax = a.x * sc0 - a.y * ss0, ay = a.x * ss0 + a.y * sc0;
+        let x = ax + (b.x - ax) * e, y = ay + (b.y - ay) * e;
         const r = a.r + (b.r - a.r) * e, sq = a.sq + (b.sq - a.sq) * e;
-        // ring shapes turn slowly
-        const ringW = (k % 4 === 0 ? 1 - e : 0) + ((k + 1) % 4 === 0 ? e : 0);
-        if (ringW > 0) { const ca = Math.cos(spin * ringW), sa = Math.sin(spin * ringW); [x, y] = [x * ca - y * sa, x * sa + y * ca]; }
         // cursor pushes dots aside
         const dx = x - mouse.x, dy = y - mouse.y, d = Math.hypot(dx, dy) + 1e-4, f = Math.max(0, .45 - d) * .5;
         push[i].x += (dx / d * f - push[i].x) * .12; push[i].y += (dy / d * f - push[i].y) * .12;

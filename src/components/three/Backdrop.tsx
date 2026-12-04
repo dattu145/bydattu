@@ -68,7 +68,7 @@ function Field() {
 
 export default function Backdrop() {
   const ok = useWebGL();
-  if (!ok) return <div className="fixed inset-0 -z-10" style={{ background: 'radial-gradient(ellipse at 50% 40%, #0d0d12, #07070a 70%)' }} />;
+  if (!ok) return null; // light theme: the page's own stone background shows through
   return (
     <div className="fixed inset-0 -z-10">
       <Canvas dpr={[1, 1.5]} gl={{ antialias: false }} eventSource={typeof document !== 'undefined' ? document.body : undefined}>
