@@ -133,9 +133,9 @@ function Manifesto() {
       </div>
       <div className="grid grid-cols-12 gap-10 md:gap-8 mt-16 mb-24 md:mb-72 items-end">
         {HOME_IMAGES.intro.map((im, i) => (
-          <ClipReveal key={im.slug} className={['col-span-12 md:col-span-4', 'col-span-12 md:col-span-4 md:-mb-24', 'col-span-12 md:col-span-4 md:-mb-48'][i]}>
+          <Reveal key={im.slug} className={['col-span-12 md:col-span-4', 'col-span-12 md:col-span-4 md:-mb-24', 'col-span-12 md:col-span-4 md:-mb-48'][i]}>
             <ShotStack shot={im} label={`${['Studio', 'Process', 'Detail'][i]} — 0${i + 1}`} className="aspect-[5/4]" />
-          </ClipReveal>
+          </Reveal>
         ))}
       </div>
     </section>
@@ -262,9 +262,9 @@ function Statement() {
   return (
     <section className="px-5 md:px-[4vw] py-20 grid md:grid-cols-12 gap-10 items-center">
       <div className="md:col-span-5">
-        <ClipReveal>
+        <Reveal>
           <ShotStack shot={HOME_IMAGES.quote} label="Belief" className="aspect-[5/4]" />
-        </ClipReveal>
+        </Reveal>
       </div>
       <div className="md:col-span-7">
         <SectionLabel n="06">Belief</SectionLabel>

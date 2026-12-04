@@ -17,7 +17,7 @@ export default function ShotStack({ shot, label, className = '' }: { shot: HomeS
         const lift = on === k, back = on !== null && !lift;
         return (
           <div key={src} onPointerEnter={() => setOn(k)}
-            className={`absolute w-[70%] rounded-[8px] overflow-hidden bg-white ring-1 ring-black/5 transition-[transform,opacity,box-shadow] duration-700 ease-[cubic-bezier(.16,1,.3,1)] ${POS[k]} ${lift ? 'shadow-[0_40px_80px_-24px_rgba(20,20,20,.55)]' : 'shadow-[0_24px_50px_-24px_rgba(20,20,20,.4)]'}`}
+            className={`absolute w-[70%] rounded-[8px] overflow-hidden bg-white ring-1 ring-black/5 transition-[transform,opacity] duration-700 ease-[cubic-bezier(.16,1,.3,1)] ${POS[k]}`}
             style={{ zIndex: lift ? 5 : k + 1, opacity: back ? .55 : 1, transform: lift ? 'rotateY(0) rotateX(0) translateZ(60px) scale(1.08)' : TILT[k] }}>
             <div className="h-5 flex items-center gap-1 px-2 bg-[#f3f1ec] border-b border-black/5">
               {[0, 1, 2].map(d => <span key={d} className="w-1.5 h-1.5 rounded-full bg-black/15" />)}
