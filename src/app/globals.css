@@ -32,7 +32,7 @@
   --font-mono: var(--nf-mono);
 }
 
-html { background: var(--stone); }
+html { background: var(--stone); overflow-x: clip; }
 body { color: var(--ink); background: transparent; font-family: var(--nf-body); -webkit-font-smoothing: antialiased; overflow-x: hidden; }
 ::selection { background: #5377b6; color: #fff; }
 html.lenis, html.lenis body { height: auto; }

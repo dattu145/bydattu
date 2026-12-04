@@ -131,7 +131,7 @@ function Manifesto() {
           </div>
         </div>
       </div>
-      <div className="grid grid-cols-12 gap-10 md:gap-8 mt-16 mb-24 md:mb-72 items-end">
+      <div className="grid grid-cols-12 gap-x-4 gap-y-12 md:gap-8 mt-16 mb-24 md:mb-72 items-end">
         {HOME_IMAGES.intro.map((im, i) => (
           <Reveal key={im.slug} className={['col-span-12 md:col-span-4', 'col-span-12 md:col-span-4 md:-mb-24', 'col-span-12 md:col-span-4 md:-mb-48'][i]}>
             <ShotStack shot={im} label={`${['Studio', 'Process', 'Detail'][i]} — 0${i + 1}`} className="aspect-[5/4]" />
