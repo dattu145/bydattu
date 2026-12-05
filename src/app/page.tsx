@@ -55,19 +55,40 @@ function Hero() {
   // one continuous pinned section: blob + headline first, then the chip builds itself in the same frame
   // phones: the rig starts below the buttons and scrolls up into full view before it fades into the chip
   const [phone, setPhone] = useState(false);
-  useLayoutEffect(() => setPhone(matchMedia('(max-width: 767px)').matches), []);
+  // phone rig geometry: the canvas is a fixed 3.5 widths tall (so the hand frames the same on every phone)
+  // and is placed from the buttons' real position, so the hand always starts just under them
+  const btns = useRef<HTMLDivElement>(null), stage = useRef<HTMLDivElement>(null);
+  const [geo, setGeo] = useState({ top: 0, h: 0, travel: 0 });
+  useLayoutEffect(() => {
+    const fit = () => {
+      const ph = matchMedia('(max-width: 767px)').matches; setPhone(ph);
+      if (!ph || !btns.current || !stage.current) return;
+      const w = innerWidth, vh = innerHeight, h = w * 3.5;
+      // layout position (offsetTop chain), not getBoundingClientRect: scroll restore and the copy's scroll
+      // transform used to skew the reading and sometimes threw the hand to the very top
+      let y = btns.current.offsetHeight, el: HTMLElement | null = btns.current;
+      while (el && el !== stage.current) { y += el.offsetTop; el = el.offsetParent as HTMLElement | null; }
+      if (el !== stage.current) return;
+      const top = y - w * 1.0;
+      setGeo({ top, h, travel: Math.max(vh * .75, top + h * .8 - vh) });
+    };
+    // re-measure once fonts settle (the copy reflows) and shortly after load
+    fit(); document.fonts?.ready.then(fit); const t = [setTimeout(fit, 600), setTimeout(fit, 2000)];
+    addEventListener('resize', fit); return () => { removeEventListener('resize', fit); t.forEach(clearTimeout); };
+  }, []);
   const depth = useProgressRef(useTransform(progress, [0, .3], [0, 1]));
-  const build = useProgressRef(useTransform(progress, phone ? [.18, 1] : [.1, 1], [0, 1]));
-  const textY = useTransform(progress, [0, .2], ['0vh', '-18vh']);
-  const textOp = useTransform(progress, [0, .1], [1, 0]);
-  const chipOp = useTransform(progress, phone ? [.17, .25, .9, 1] : [.07, .15, .9, 1], [0, 1, 1, 0]);
-  const puppetOp = useTransform(progress, phone ? [.15, .23] : [0, .1], [1, 0]);
-  const puppetY = useTransform(progress, phone ? [0, .2] : [0, .12], phone ? ['0vh', '-62vh'] : ['0vh', '-25vh']);
+  const build = useProgressRef(useTransform(progress, phone ? [.25, 1] : [.1, 1], [0, 1]));
+  // phones: copy and rig scroll up together like a normal page (no fade on the copy)
+  const textY = useTransform(progress, phone ? [0, .24] : [0, .2], phone ? ['0px', `${-geo.travel}px`] : ['0vh', '-18vh']);
+  const textOp = useTransform(progress, phone ? [.24, .25] : [0, .1], [1, 0]);
+  const chipOp = useTransform(progress, phone ? [.24, .32, .9, 1] : [.07, .15, .9, 1], [0, 1, 1, 0]);
+  const puppetOp = useTransform(progress, phone ? [.22, .3] : [0, .1], [1, 0]);
+  const puppetY = useTransform(progress, phone ? [0, .24] : [0, .12], phone ? ['0px', `${-geo.travel}px`] : ['0vh', '-25vh']);
   return (
     <section ref={ref} className="relative h-[500vh]">
-      <div className="sticky top-0 h-screen overflow-hidden">
+      <div ref={stage} className="sticky top-0 h-screen overflow-hidden">
                 <motion.div style={{ opacity: chipOp, WebkitMaskImage: 'linear-gradient(to bottom,#000 70%,transparent)', maskImage: 'linear-gradient(to bottom,#000 70%,transparent)' }} className="absolute inset-0"><ChipBuild progress={build} /></motion.div>
-        {HERO_VISUAL === 'puppet' && <motion.div style={{ opacity: puppetOp, y: puppetY, height: phone ? '162vh' : undefined }} className="absolute inset-0 z-[5] puppet-fade"><Lazy className="absolute inset-0" margin="3000% 0px"><PuppetScene hero /></Lazy></motion.div>}
+        {HERO_VISUAL === 'puppet' && <motion.div style={{ opacity: puppetOp, y: puppetY, height: phone && geo.h ? geo.h : undefined, top: phone && geo.h ? geo.top : undefined, visibility: phone && !geo.h ? 'hidden' : undefined }} className="absolute inset-0 z-[5] puppet-fade"><div className={`absolute inset-0 ${phone ? 'puppet-fade-r' : ''}`}><Lazy className="absolute inset-0" margin="3000% 0px"><PuppetScene hero /></Lazy></div></motion.div>}
         {HERO_VISUAL === 'blob' && <div className="pointer-events-none absolute inset-0 z-[5]"><Lazy><HeroBlob scroll={depth} /></Lazy></div>}
         {HERO_VISUAL === 'dots' && <div className="pointer-events-none absolute left-0 right-0 bottom-[4svh] h-[36svh] md:left-auto md:right-[1vw] md:top-[14vh] md:bottom-[16vh] md:h-auto md:w-[40vw]"><DotMorph scroll={depth} crane={crane} /></div>}
         {HERO_VISUAL === 'dots' && <div className="pointer-events-none absolute inset-0 z-[6]"><CraneFlight out={crane} scroll={depth} /></div>}
@@ -85,7 +106,7 @@ function Hero() {
               <p className="max-w-[440px] text-[15px] md:text-[17px] leading-relaxed text-black/65" data-blobmask="text">
                 Websites, products and AI systems, designed and engineered end to end, for brands that want to be remembered.
               </p>
-              <div className="flex gap-3 pointer-events-auto">
+              <div ref={btns} className="flex gap-3 pointer-events-auto">
                 <Link href="/work" data-blobmask="fill" className="whitespace-nowrap rounded-full bg-[#141414] text-[#f3f1ec] px-5 md:px-6 py-2.5 md:py-3 text-[14px] md:text-[15px] hover:bg-[#5377b6] transition-colors">View work →</Link>
                 <Link href="/contact" data-blobmask="stroke" className="whitespace-nowrap rounded-full border border-black/20 text-[#141414] px-5 md:px-6 py-2.5 md:py-3 text-[14px] md:text-[15px] hover:border-black/60 transition-colors">Start a project</Link>
               </div>
@@ -104,7 +125,7 @@ function Hero() {
 /* 2 ─ MANIFESTO + depth-parallax image strip */
 function Manifesto() {
   return (
-    <section className="px-5 md:px-[4vw] pt-24 pb-12">
+    <section className="px-5 md:px-[4vw] pt-24 pb-2 md:pb-12">
       <div className="grid md:grid-cols-12 gap-8 items-start">
         <div className="md:col-span-3 md:sticky md:top-28">
           <SectionLabel n="01">The approach</SectionLabel>
@@ -116,7 +137,7 @@ function Manifesto() {
         </div>
       </div>
       <div className="-mx-5 md:-mx-[4vw] mt-16 md:mt-24"><ProcessSteps /></div>
-      <div className="grid grid-cols-12 gap-x-4 gap-y-12 md:gap-8 mt-16 mb-24 md:mb-72 items-end">
+      <div className="grid grid-cols-12 gap-x-4 gap-y-12 md:gap-8 mt-16 mb-6 md:mb-72 items-end">
         {HOME_IMAGES.intro.map((im, i) => (
           <Reveal key={im.slug} className={['col-span-12 md:col-span-4', 'col-span-12 md:col-span-4 md:-mb-24', 'col-span-12 md:col-span-4 md:-mb-48'][i]}>
             <ShotStack shot={im} label={`${['Studio', 'Process', 'Detail'][i]} — 0${i + 1}`} className="aspect-[5/4]" />
@@ -148,11 +169,11 @@ function Process() {
   const [cur, setCur] = useState(0);
   useMotionValueEvent(progress, 'change', v => setCur(Math.round(toStage(v))));
   return (
-    <section ref={ref} className="relative px-4 md:px-[4vw] py-16">
+    <section ref={ref} className="relative px-4 md:px-[4vw] pt-4 pb-8 md:py-16">
       <div className="grid md:grid-cols-12 gap-6 items-stretch">
         <div className="md:col-span-4 flex flex-col justify-between py-4">
           <SectionLabel n="02">Process</SectionLabel>
-          <h2 className="display text-[13vw] md:text-[5.6vw] my-10">Pixel<br />to <span className="serif">product</span></h2>
+          <h2 className="display text-[13vw] md:text-[5.6vw] my-6 md:my-10">Pixel<br />to <span className="serif">product</span></h2>
           <ol className="mono text-sm">
             {STAGES.map(([t, d], i) => (
               <li key={t} className={`grid grid-cols-[2.5rem_5rem_1fr] gap-2 py-4 border-t hairline transition-opacity duration-500 ${i === cur ? 'opacity-100' : 'opacity-30'}`}>
@@ -183,7 +204,7 @@ function Process() {
 /* 5 ─ CAPABILITIES: bento grid, every service fully visible; two wide cards on top, three below */
 function Capabilities() {
   return (
-    <section className="px-5 md:px-[4vw] py-16">
+    <section className="px-5 md:px-[4vw] py-10 md:py-16">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
         <div>
           <SectionLabel n="04">Capabilities</SectionLabel>
@@ -210,9 +231,9 @@ function Numbers() {
     return () => ctx.revert();
   }, []);
   return (
-    <section ref={root} className="px-5 md:px-[4vw] py-16">
+    <section ref={root} className="px-5 md:px-[4vw] pt-6 pb-8 md:py-16">
       <SectionLabel n="05">By the numbers</SectionLabel>
-      <div className="mt-14 grid grid-cols-2 md:grid-cols-4 border-t hairline">
+      <div className="mt-8 md:mt-14 grid grid-cols-2 md:grid-cols-4 border-t hairline">
         {STATS.map((s, i) => (
           <Reveal key={s.label} delay={i * .08}>
             <div className="group h-full border-b md:border-b-0 md:border-r last:border-r-0 hairline px-2 md:px-6 py-10 transition-colors duration-500 hover:bg-white/40">
@@ -231,7 +252,7 @@ function Numbers() {
 /* 7 ─ STATEMENT: a big quote with an image window */
 function Statement() {
   return (
-    <section className="px-5 md:px-[4vw] py-20 grid md:grid-cols-12 gap-10 items-center">
+    <section className="px-5 md:px-[4vw] py-8 md:py-20 grid md:grid-cols-12 gap-10 items-center">
       <div className="md:col-span-5">
         <Reveal>
           <ShotStack shot={HOME_IMAGES.quote} label="Belief" className="aspect-[5/4]" />
@@ -251,15 +272,17 @@ function Statement() {
 function Closing() {
   const crane = useRef<CraneState>({ x: 9, y: 9, vx: 0, vy: 0, on: false });
   return (
-    <section className="relative min-h-[100svh] md:h-[110vh] overflow-hidden">
-      <div className="pointer-events-none absolute left-0 right-0 bottom-[14svh] h-[42svh] md:left-auto md:right-[4vw] md:top-[12vh] md:bottom-[12vh] md:h-auto md:w-[42vw]"><DotMorph crane={crane} /></div>
+    <section className="relative md:h-[110vh] overflow-hidden">
+      {/* desktop: the cluster floats on the right; phones: it sits in the flow between the copy and the button */}
+      <div className="pointer-events-none hidden md:block absolute md:right-[4vw] md:top-[12vh] md:bottom-[12vh] md:w-[42vw]"><DotMorph crane={crane} /></div>
       <div className="pointer-events-none absolute inset-0 z-[6]"><CraneFlight out={crane} /></div>
-      <div className="relative z-[7] min-h-[100svh] md:h-full flex flex-col justify-between px-5 md:px-[4vw] pt-28 md:pt-32 pb-10 md:pb-12 pointer-events-none">
+      <div className="relative z-[7] md:h-full flex flex-col justify-between gap-8 md:gap-0 px-5 md:px-[4vw] pt-12 md:pt-32 pb-4 md:pb-12 pointer-events-none">
         <div>
           <SectionLabel n="07">Next · one studio, every string</SectionLabel>
           <Rise as="h2" lines={['Let’s build', <span key="s" className="serif">what’s next.</span>]} className="display text-[11vw] md:text-[5.4vw] mt-6" />
           <p className="mt-6 max-w-[22rem] text-[15px] leading-relaxed text-black/60">You stay in control of every decision. I build what hangs on the other end.</p>
         </div>
+        <div className="md:hidden h-[min(80vw,340px)]"><DotMorph crane={crane} /></div>
         <div className="flex justify-start md:justify-end">
           <Link href="/contact" className="pointer-events-auto inline-flex rounded-full bg-[#141414] text-[#f3f1ec] px-9 py-4 font-medium hover:scale-105 transition">Start a project →</Link>
         </div>

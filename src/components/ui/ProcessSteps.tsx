@@ -35,7 +35,9 @@ function Panel({ s, i, p }: { s: typeof STEPS[number]; i: number; p: MotionValue
 export default function ProcessSteps() {
   const ref = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end end'] });
-  const p = useSpring(scrollYProgress, { stiffness: 140, damping: 30, restDelta: .0005 });
+  // slides finish at 85% of the pinned scroll, so the last card sits fully in view before the section moves on
+  // (the spring lags fast phone flicks; without the hold, Ship was still sliding in when the pin let go)
+  const p = useTransform(useSpring(scrollYProgress, { stiffness: 140, damping: 30, restDelta: .0005 }), [0, .85], [0, 1]);
   const x = useTransform(p, v => `${-v * (STEPS.length - 1) / STEPS.length * 100}%`);
   return (
     <section ref={ref} className="relative" style={{ height: `${STEPS.length * 100}vh` }}>

@@ -89,7 +89,7 @@ export default function WorkShowcase() {
   const total = m.videos.reduce((s, v) => s + v.seconds, 0);
 
   return (
-    <section id="selected-work" className="px-5 md:px-[4vw] py-24 md:py-32" onPointerEnter={() => setHold(true)} onPointerLeave={() => setHold(false)}>
+    <section id="selected-work" className="px-5 md:px-[4vw] py-12 md:py-32" onPointerEnter={() => setHold(true)} onPointerLeave={() => setHold(false)}>
       <div className="flex items-end justify-between gap-6 mb-12">
         <div>
           <p className="mono text-[11px] uppercase tracking-[.18em] text-black/50 flex items-center gap-3"><span className="text-[#141414]">03</span><span className="h-px w-10 bg-black/25" />Selected work</p>

@@ -287,7 +287,7 @@ function Thread({ rope }: { rope: Rope }) {
   return <mesh ref={mesh}><tubeGeometry args={[curve, 56, .013, 6, false]} /><meshStandardMaterial color="#d6d6de" roughness={.35} metalness={.6} /></mesh>;
 }
 
-const TILT = .4;
+const TILT = 0;   // phone hero tilt (0 = same side view as desktop)
 function Puppet({ lift, hero = false }: { lift: Ref; hero?: boolean }) {
   const { pointer } = useThree();
   const handScene = useGLTF('/models/hand-rig2.glb').scene;  // rigged in Blender: Palm + F1..F5 (two bones each), Tip_1..Tip_5
@@ -363,10 +363,10 @@ function Puppet({ lift, hero = false }: { lift: Ref; hero?: boolean }) {
     // phones: pull the camera back so the whole rig fits the narrow frame
     // hero: one short screen, so pull back to fit the whole rig and keep it right of the headline
     const tab = hero && mob && size.width >= 768;   // portrait tablet: the copy runs further down, so the rig sits smaller and lower
-    const camZ = hero ? (tab ? 27 : mob ? 30.6 : 11)   // phone hero canvas is 1.62 screens tall (the rig scrolls up into view)
+    const camZ = hero ? (tab ? 27 : mob ? 22.7 : 11)   // phone hero canvas is 1.75 screens tall (the rig scrolls up into view)
       : mob ? 9 / THREE.MathUtils.clamp((size.width / size.height) * 1.25, .5, 1) : 10.5;
-    if (Math.abs(s.camera.position.z - camZ) > .01) { s.camera.position.z = camZ; s.camera.position.y = hero ? (tab ? 0 : mob ? 3.6 : .9) : mob ? 2.3 : .6; }
-    const tx = (mob ? (tab ? 4.4 : hero ? .4 : 0) : hero ? 3.1 : .8) + px * (mob ? .5 : 1.1), ty = 2.75 + py * .2 + lift.current * .7;
+    if (Math.abs(s.camera.position.z - camZ) > .01) { s.camera.position.z = camZ; s.camera.position.y = hero ? (tab ? 0 : mob ? 2.8 : .9) : mob ? 2.3 : .6; }
+    const tx = (mob ? (tab ? 4.4 : hero ? -.3 : 0) : hero ? 3.1 : .8) + px * (mob ? .5 : 1.1), ty = 2.75 + py * .2 + lift.current * .7;
     // first frame: start in place, so the hand never sweeps in and tangles the strings
     if (!settled.current) { pos.set(tx, ty, pos.z); lastX.current = tx; }
     pos.x = THREE.MathUtils.damp(pos.x, tx, 4, dt);

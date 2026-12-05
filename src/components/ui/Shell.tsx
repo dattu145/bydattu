@@ -325,8 +325,8 @@ export function Nav() {
 
 export function Footer() {
   return (
-    <footer className="on-dark relative text-[#141414] mt-16 border-t hairline overflow-hidden">
-      <div className="px-6 md:px-[4vw] pt-24 pb-10 grid md:grid-cols-[2fr_1fr_1fr] gap-12">
+    <footer className="on-dark relative text-[#141414] mt-4 md:mt-16 border-t hairline overflow-hidden">
+      <div className="px-6 md:px-[4vw] pt-12 md:pt-24 pb-10 grid md:grid-cols-[2fr_1fr_1fr] gap-12">
         <div>
           <p className="eyebrow !text-black/50 mb-6">Have an idea?</p>
           <Link href="/contact" className="display text-7xl md:text-[6vw] hover:opacity-70 transition">Let&apos;s make<br />it <span className="serif">real.</span></Link>
