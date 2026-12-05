@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 /* Capabilities backdrop: a soft colour wash on the stone page colour. Broad pools of pale blue and warm
    tint slowly slide into one another, like light moving across paper. No lines or pattern.
@@ -29,8 +29,11 @@ void main(){
 
 export default function CapsBackdrop({ className = '' }: { className?: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
+  const [phone, setPhone] = useState<boolean | null>(null);
+  useEffect(() => setPhone(matchMedia('(max-width: 767px)').matches), []);
   useEffect(() => {
-    const cv = ref.current!, gl = cv.getContext('webgl', { antialias: false, alpha: false, powerPreference: 'low-power' });
+    if (phone !== false || !ref.current) return;
+    const cv = ref.current, gl = cv.getContext('webgl', { antialias: false, alpha: false, powerPreference: 'low-power' });
     if (!gl) return;
     const sh = (type: number, src: string) => { const s = gl.createShader(type)!; gl.shaderSource(s, src); gl.compileShader(s); return s; };
     const pr = gl.createProgram()!;
@@ -58,6 +61,9 @@ export default function CapsBackdrop({ className = '' }: { className?: string })
     });
     io.observe(cv);
     return () => { cancelAnimationFrame(raf); io.disconnect(); ro.disconnect(); };
-  }, []);
+  }, [phone]);
+  // phones get the same wash as a still CSS gradient: no extra GPU work next to the 3D stage
+  if (phone !== false) return <div aria-hidden className={`absolute inset-0 ${className}`} style={{ background:
+    'radial-gradient(60% 45% at 80% 70%, rgba(206,219,242,.75), transparent 70%), radial-gradient(55% 40% at 15% 15%, rgba(250,229,212,.7), transparent 70%)' }} />;
   return <canvas ref={ref} aria-hidden className={`absolute inset-0 w-full h-full ${className}`} />;
 }

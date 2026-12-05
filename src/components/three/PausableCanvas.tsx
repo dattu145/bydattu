@@ -5,6 +5,7 @@ import { Canvas as R3FCanvas, useThree } from '@react-three/fiber';
 
 /** Set by <Lazy>: false while the section is off-screen. Scenes outside a Lazy are always live. */
 export const SceneVisible = createContext(true);
+const PHONE = typeof window !== 'undefined' && matchMedia('(max-width: 767px)').matches;
 
 /** Switches the render loop off while hidden, and restarts it on return
  *  (R3F does not resume by itself when going from 'never' back to 'always'). */
@@ -28,6 +29,13 @@ export function Canvas({ children, ...props }: ComponentProps<typeof R3FCanvas>)
   const visible = useContext(SceneVisible);
   const ok = useWebGL();
   if (!ok) return null;   // no WebGL: the section keeps its layout, just without the 3D layer
+  // phones: every scene renders at 1x pixels without MSAA. Phone screens are 2-3x dense, so the default
+  // settings meant 4-9x the pixel work; this is the single biggest win for smooth scrolling on mobile
+  if (PHONE) {
+    props = { ...props, dpr: 1 };
+    if (props.gl && typeof props.gl === 'object' && !('domElement' in props.gl)) props.gl = { ...props.gl, antialias: false, powerPreference: 'high-performance' };
+    else if (!props.gl) props.gl = { antialias: false, alpha: true };
+  }
   return (
     <GLBoundary><R3FCanvas {...props}>
       <LoopControl visible={visible} mode={props.frameloop ?? 'always'} />

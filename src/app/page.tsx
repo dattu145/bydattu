@@ -244,7 +244,7 @@ function Statement() {
 /* 8 ─ PUPPETEER */
 function Puppeteer() {
   return (
-    <section className="relative h-[170vh] overflow-hidden">
+    <section className="relative h-[115vh] md:h-[170vh] overflow-hidden">
       {/* the scene fades in under a cloudy, uneven top edge so there is no hard section line */}
       {/* copy that sits BEHIND the 3D scene: the hanging models can drift over it and hide it */}
       <div className="pointer-events-none absolute inset-0 z-0 hidden md:block px-[4vw]">

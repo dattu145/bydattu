@@ -86,7 +86,7 @@ function Panel({ i }: { i: number }) {
     return () => ctx.revert();
   }, []);
   return (
-    <div ref={root} className="h-full px-6 md:pl-[4vw] md:pr-[3vw] pt-[72px] md:pt-[16vh] pb-4 md:pb-10 flex flex-col">
+    <div ref={root} className="h-full px-6 md:pl-[4vw] md:pr-[3vw] pt-[68px] md:pt-[16vh] pb-4 md:pb-10 flex flex-col">
       <div data-meta className="flex items-center gap-4 mono text-[10px] md:text-[11px] uppercase tracking-[.2em] text-black/50">
         <span className="text-[#5377b6]">{s.n} / 0{N}</span><span className="h-px w-10 bg-black/20" />Capabilities
       </div>
@@ -128,22 +128,22 @@ export default function CapabilityList() {
   useMotionValueEvent(scrollYProgress, 'change', v => { const k = Math.min(N - 1, Math.round(v * (N - 1))); setCur(c => (c === k ? c : k)); });
   return (
     <div ref={ref} data-caps className="relative" style={{ height: `${N * 110}vh` }}>
-      <div className="sticky top-0 h-screen overflow-hidden transition-colors duration-1000" style={{ backgroundColor: BG[cur] }}>
+      <div className="sticky top-0 h-screen overflow-hidden transition-colors duration-1000 flex flex-col-reverse justify-center md:block" style={{ backgroundColor: BG[cur] }}>
         <CapsBackdrop />
         {/* stage: its own half (bottom on phones), so models never cross the copy */}
-        <div className="absolute inset-x-0 bottom-0 h-[58%] md:inset-y-0 md:left-auto md:right-0 md:w-1/2 md:h-full">
+        <div className={`relative flex-none transition-[height] duration-500 ${cur < 2 ? 'h-[min(54vh,420px)]' : 'h-[min(42vh,330px)]'} md:absolute md:inset-y-0 md:left-auto md:right-0 md:w-1/2 md:h-full`}>
           <div className="absolute inset-[4%] rounded-full bg-[radial-gradient(closest-side,rgba(255,255,255,.6),transparent)]" />
           {/* the two site interfaces (and their models) sit a little left so the browser frame clears the screen edge */}
           <div className={`absolute inset-0 transition-transform duration-700 ${cur < 2 ? 'md:-translate-x-[5%]' : ''}`}>
             {cur === 0 && <CursorBuild key={`s${+phone}`} active={0} layout={phone ? SITE_P : SITE} frame={phone ? PORTRAIT : undefined} label="Immersive" chrome={false} tight className={ui} />}
             {cur === 1 && <CursorBuild key={`p${+phone}`} active={0} layout={phone ? SHOP_P : SHOP} frame={phone ? PORTRAIT : undefined} label="Shop" crew={SHOP_CREW} chrome={false} tight className={ui} />}
-            <SlideModel items={SCENES[cur]} id={cur} zoom={ZOOM[cur] * (phone ? 1.15 : 1)} lite={phone} fx={cur === 4 ? 'paint' : undefined} lift={cur === 1 ? .3 : 0} />
+            <SlideModel items={SCENES[cur]} id={cur} zoom={ZOOM[cur] * (phone ? 1.15 : 1)} lite={phone} fx={cur === 4 ? 'paint' : undefined} lift={(cur === 1 ? .3 : 0) + (phone && cur > 1 ? .45 : 0)} />
           </div>
           {CREDIT[cur] && <p className="hidden md:block absolute right-6 md:right-[4vw] bottom-6 md:bottom-[8vh] text-right mono text-[9px] md:text-[10px] uppercase tracking-[.16em] text-black/40">
             <span className="hidden md:inline">Models via Sketchfab · {CREDIT[cur]}</span></p>}
         </div>
         {/* copy: clipped to the left half (top on phones) */}
-        <div className="absolute inset-x-0 top-0 h-[42%] md:h-full md:w-1/2 overflow-hidden">
+        <div className="relative shrink-0 h-[292px] md:absolute md:inset-x-0 md:top-0 md:h-full md:w-1/2 overflow-hidden">
           <AnimatePresence mode="wait">
             <motion.div key={cur} className="h-full" exit={{ opacity: 0, y: -24, transition: { duration: .3, ease: [.5, 0, .75, 0] } }}><Panel i={cur} /></motion.div>
           </AnimatePresence>

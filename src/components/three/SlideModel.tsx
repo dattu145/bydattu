@@ -1,6 +1,6 @@
 'use client';
 import { Suspense, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
-import { useFrame } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import { ContactShadows, Float, useAnimations, useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
 import { clone as skClone } from 'three/examples/jsm/utils/SkeletonUtils.js';
@@ -117,6 +117,7 @@ function Paint() {
 function Set({ items, zoom = 1, fx, lift = 0, lite }: { items: Item[]; zoom?: number; fx?: 'paint'; lift?: number; lite?: boolean }) {
   const g = useRef<THREE.Group>(null!), fit = useRef<THREE.Group>(null!);
   const born = useRef(0);
+  const aspect = useThree(st => st.size.width / Math.max(1, st.size.height));
   // centre the whole composed set in the stage and scale it to fill the frame, whatever the pieces add up to
   useLayoutEffect(() => {
     const o = g.current, f = fit.current;
@@ -125,13 +126,15 @@ function Set({ items, zoom = 1, fx, lift = 0, lite }: { items: Item[]; zoom?: nu
     items.forEach((it, i) => { const ch = f.children[i]; if (it.pin && ch) ch.position.y = it.pos[1]; });
     o.updateMatrixWorld(true);
     const b = new THREE.Box3().setFromObject(f), c = b.getCenter(new THREE.Vector3()), sz = b.getSize(new THREE.Vector3());
-    const k = Math.min(2.7 / sz.x, 2.4 / sz.y, 2.7 / sz.z) * zoom;
+    // narrow stages (phones) see less width than height, so the width budget shrinks with the aspect
+    const wide = 2.7 * Math.min(1, aspect / 1.15);
+    const k = Math.min(wide / sz.x, 2.4 / sz.y, wide / sz.z) * zoom;
     f.scale.setScalar(k); f.position.copy(c).multiplyScalar(-k);
     // lift raises the set on screen; pinned pieces (e.g. the SALE sign) are pushed back down so they stay put
     f.position.y += lift;
     items.forEach((it, i) => { const ch = f.children[i]; if (it.pin && ch) ch.position.y = it.pos[1] - lift / k; });
     o.position.copy(keep[0] as THREE.Vector3); o.rotation.copy(keep[1] as THREE.Euler); o.scale.copy(keep[2] as THREE.Vector3);
-  }, [items, zoom, lift]);
+  }, [items, zoom, lift, aspect]);
   useFrame((st, dt) => {
     born.current = Math.min(1, born.current + dt * 1.2);
     const e = 1 - Math.pow(1 - born.current, 3);
