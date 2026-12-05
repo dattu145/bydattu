@@ -8,7 +8,7 @@ import { useGLTF } from '@react-three/drei';
    Shown on the first page you land on; later client-side navigations reuse the cache. */
 
 const ASSETS: Record<string, string[]> = {
-  '/': ['/models/crane.glb', '/models/chip.glb', '/models/hand-rig2.glb', '/models/macintosh.glb', '/models/bag.glb', '/models/hand.glb',     ...['room90s', 'censorship', 'eventstand', 'cart', 'fabric', 'shoes', 'gamingpc', 'retropc', 'robot', 'studio', 'spray'].map(n => `/models/sf/${n}.glb`)],
+  '/': ['/models/crane.glb', '/models/chip.glb', '/models/hand-rig2.glb', '/models/macintosh.glb', '/models/bag.glb', ...['room90s', 'eventstand', 'cart', 'fabric', 'shoes', 'gamingpc', 'retropc', 'robot', 'studio', 'spray'].map(n => `/models/sf/${n}.glb`)],
   '/work': ['/models/cabinet.glb'],
   '/services': [],
   '/about': ['/models/pen.glb'],

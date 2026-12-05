@@ -423,4 +423,5 @@ export function PuppetScene() {
   );
 }
 
-['/models/hand.glb', '/models/hand-rig2.glb', '/models/macintosh.glb', '/models/megaphone.glb', '/models/bag.glb', '/models/keycap.glb', '/models/pen.glb'].forEach(u => useGLTF.preload(u));
+// only what the home puppet uses; the page loader has usually fetched these already
+['/models/hand-rig2.glb', '/models/macintosh.glb', '/models/bag.glb'].forEach(u => useGLTF.preload(u));
