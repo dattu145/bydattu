@@ -1,7 +1,7 @@
 'use client';
 import { useFrame, useThree } from '@react-three/fiber';
 import { Canvas } from './PausableCanvas';
-import { useGLTF, Environment } from '@react-three/drei';
+import { useGLTF, Environment, Lightformer } from '@react-three/drei';
 import { Suspense, useEffect, useMemo, useRef, type MutableRefObject } from 'react';
 import * as THREE from 'three';
 import { clone as skClone } from 'three/examples/jsm/utils/SkeletonUtils.js';
@@ -410,12 +410,16 @@ export function PuppetScene() {
   }, []);
   return (
     <div ref={wrap} className="absolute inset-0">
-      <Canvas dpr={[1, 2]} camera={{ position: [0, .6, 10.5], fov: 38 }} gl={{ alpha: true, antialias: true }}
+      <Canvas dpr={[1, 1.75]} camera={{ position: [0, .6, 10.5], fov: 38 }} gl={{ alpha: true, antialias: true }}
         eventSource={typeof document !== 'undefined' ? document.body : undefined}>
-        <Suspense fallback={null}>
-          <Puppet lift={lift} />
-          <Environment preset="studio" />
-        </Suspense>
+        <Suspense fallback={null}><Puppet lift={lift} /></Suspense>
+        {/* studio-style reflections built on the spot from a few light panels: the old preset downloaded an HDR
+            from a CDN on arrival, and the whole puppet waited on it */}
+        <Environment resolution={64}>
+          <Lightformer form="rect" intensity={2.2} position={[0, 4, 2]} scale={[8, 2, 1]} />
+          <Lightformer form="rect" intensity={1.2} position={[-5, 1, 1]} rotation-y={Math.PI / 2} scale={[6, 3, 1]} />
+          <Lightformer form="rect" intensity={1} position={[5, 1, -1]} rotation-y={-Math.PI / 2} scale={[6, 3, 1]} color="#dfe7f5" />
+        </Environment>
         <directionalLight position={[3, 5, 4]} intensity={1.3} />
         <ambientLight intensity={.5} />
       </Canvas>

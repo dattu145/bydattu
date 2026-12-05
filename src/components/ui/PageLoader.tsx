@@ -49,6 +49,8 @@ export default function PageLoader() {
     ]).then(() => {
       urls.forEach(u => useGLTF.preload(u));   // served from the HTTP cache now, parsed into three's cache
       target = 100;
+      // fetch the home 3D scene code while the loader is still up, so the puppet section has nothing left to download
+      if (path === '/') { import('../three/Scenes'); import('../three/ProcessShader'); import('./CapabilityList'); }
       later.forEach((u, i) => setTimeout(() => useGLTF.preload(u), 1500 + i * 400));
       setTimeout(() => { if (!alive) return; setDone(true); lenis?.start(); document.documentElement.style.overflow = ''; setTimeout(() => setGone(true), 1100); }, 450);
     });

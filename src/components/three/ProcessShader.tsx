@@ -28,8 +28,8 @@ const frag = /* glsl */ `
   float w(float k){ return clamp(1. - abs(uStage - k), 0., 1.); }
 
   float map(vec3 p){
-    p.xz *= rot(uTime * .25 + uMouse.x * 1.2);
-    p.yz *= rot(-uMouse.y * .6 + .25);
+    p.xz *= rot(uTime * .1 + uMouse.x * .25);   // slow idle turn; the cursor only nudges it (scrolling shifts the pointer too)
+    p.yz *= rot(-uMouse.y * .12 + .25);
     float sph = length(p) - 1.05;
     // 0: lumpy, unresolved idea
     float rough = sph + (noise(p * 2.6 + uTime * .3) - .5) * .55;
@@ -50,7 +50,7 @@ const frag = /* glsl */ `
     vec2 uv = (vUv - .5) * vec2(uRes.x / uRes.y, 1.);
     vec3 ro = vec3(0., 0., 4.2), rd = normalize(vec3(uv, -1.6));
     float t = 0., d; bool hit = false;
-    for (int i = 0; i < 110; i++){ d = map(ro + rd * t); if (d < .0015) { hit = true; break; } t += d * .7; if (t > 9.) break; }
+    for (int i = 0; i < 80; i++){ d = map(ro + rd * t); if (d < .002) { hit = true; break; } t += d * .8; if (t > 9.) break; }
     vec3 paper = vec3(.027, .027, .039), ink = vec3(.93, .93, .96);
     vec3 col = paper;
     if (hit){
@@ -94,7 +94,7 @@ function Quad({ stage }: { stage: React.MutableRefObject<number> }) {
   useFrame((_, dt) => {
     u.uTime.value += dt;
     u.uRes.value.set(size.width, size.height);
-    u.uMouse.value.lerp(pointer, .06);
+    u.uMouse.value.lerp(pointer, .03);
     u.uStage.value = THREE.MathUtils.damp(u.uStage.value, stage.current, 3, dt);
   });
   return <mesh frustumCulled={false}><planeGeometry args={[2, 2]} /><primitive object={mat} attach="material" /></mesh>;
@@ -102,7 +102,7 @@ function Quad({ stage }: { stage: React.MutableRefObject<number> }) {
 
 export default function ProcessShader({ stage }: { stage: React.MutableRefObject<number> }) {
   return (
-    <Canvas dpr={[1, 1.5]} gl={{ antialias: false }} style={{ position: 'absolute', inset: 0 }}
+    <Canvas dpr={[1, 1.25]} gl={{ antialias: false }} style={{ position: 'absolute', inset: 0 }}
       eventSource={typeof document !== 'undefined' ? document.body : undefined}>
       <Quad stage={stage} />
     </Canvas>

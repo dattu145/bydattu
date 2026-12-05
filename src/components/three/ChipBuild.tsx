@@ -24,12 +24,20 @@ const lightFrag = /* glsl */ `
     float tex = uHasMap > .5 ? dot(texture2D(uMap, vUv).rgb, vec3(.3, .59, .11)) : .7;
     float edge = uHasMap > .5 ? smoothstep(.06, .22, length(vec2(dFdx(tex), dFdy(tex))) * 6.) : 0.;
     float rim = pow(1. - max(dot(n, v), 0.), 4.);
-    vec3 white = vec3(.98, .978, .972), shade = vec3(.88, .875, .865), blue = vec3(.325, .467, .714), sky = vec3(.62, .72, .89);
-    vec3 col = mix(shade, white, diff * .8 + .2);
-    col = mix(col, sky, smoothstep(.35, .05, tex) * .08);                                    // darker texture areas pick up a pale blue
-    col = mix(col, blue, clamp(edge * .6 + rim * .15, 0., 1.));               // circuitry + silhouettes traced in blue
+    vec3 white = vec3(.97, .972, .975), shade = vec3(.78, .81, .87), blue = vec3(.325, .467, .714), sky = vec3(.62, .72, .89);
+    vec3 col = mix(shade, white, diff * .75 + .15);
+    // parts with no texture of their own get a cool steel-blue body so they never read as white-on-white
+    col = mix(col, vec3(.72, .78, .88) * (.75 + .3 * diff), (1. - uHasMap) * .7);
+    col = mix(col, sky, smoothstep(.35, .05, tex) * .18);                                    // darker texture areas pick up a pale blue
+    // fine engraved hatching in the shaded areas (screen space, like the hero's drawn look)
+    vec2 g = gl_FragCoord.xy;
+    float h1 = smoothstep(.55, .85, abs(fract((g.x + g.y) / 5.) - .5) * 2.);
+    float h2 = smoothstep(.55, .85, abs(fract((g.x - g.y) / 6.) - .5) * 2.);
+    float dark = 1. - diff;
+    col = mix(col, blue, h1 * smoothstep(.15, .7, dark) * .35 + h2 * smoothstep(.55, 1., dark) * .3);
+    col = mix(col, blue, clamp(edge * .7 + rim * .45, 0., 1.));               // circuitry + silhouettes traced in blue
     float sweep = smoothstep(.0, .5, sin(gl_FragCoord.x * .004 - gl_FragCoord.y * .002 + uTime * .6) * .5 + .5);
-    col += spec * .5 + sweep * .03;                                           // soft highlight + slow light sweep
+    col += spec * .35 + sweep * .03;                                           // soft highlight + slow light sweep
     gl_FragColor = vec4(col, 1.);
   }
 `;

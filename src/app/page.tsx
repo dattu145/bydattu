@@ -130,9 +130,17 @@ const STAGES = [
 ];
 function Process() {
   const { ref, progress } = usePin('pass');
-  const stage = useProgressRef(progress, v => Math.min(3, Math.max(0, (v - .38) / .42 * 3.2)));
+  // stages run from the moment the section sits centred on screen (Pixel) until it is about half scrolled off (Ship),
+  // so nobody arrives mid-way through: before it is centred it stays on Pixel
+  const toStage = (v: number) => {
+    const el = ref.current; if (!el) return 0;
+    const vh = window.innerHeight, h = el.offsetHeight, top = vh - v * (vh + h);
+    const start = Math.max(0, (vh - h) / 2), end = -h * .45;
+    return Math.min(3, Math.max(0, (start - top) / (start - end) * 3.2));
+  };
+  const stage = useProgressRef(progress, toStage);
   const [cur, setCur] = useState(0);
-  useMotionValueEvent(progress, 'change', v => setCur(Math.min(3, Math.max(0, Math.round((v - .38) / .42 * 3.2)))));
+  useMotionValueEvent(progress, 'change', v => setCur(Math.round(toStage(v))));
   return (
     <section ref={ref} className="relative px-4 md:px-[4vw] py-16">
       <div className="grid md:grid-cols-12 gap-6 items-stretch">
@@ -153,7 +161,7 @@ function Process() {
             <span className="mx-auto px-3 bg-stone mono text-xs uppercase">Process.app — stage {String(cur + 1).padStart(2, '0')}: {STAGES[cur][0]}</span>
           </div>
           <div className="relative flex-1 min-h-[64vh]">
-            <Lazy><ProcessShader stage={stage} /></Lazy>
+            <Lazy margin="3000% 0px"><ProcessShader stage={stage} /></Lazy>
             <div className="absolute bottom-0 inset-x-0 flex border-t-2 border-ink bg-stone">
               {STAGES.map(([t], i) => (
                 <div key={t} className={`flex-1 py-2 text-center mono text-[10px] uppercase tracking-widest border-r-2 last:border-r-0 border-ink transition-colors ${i === cur ? 'bg-[#5377b6] text-white' : ''}`}>{t}</div>
@@ -252,7 +260,7 @@ function Puppeteer() {
           <p className="mt-4 text-[15px] leading-relaxed text-black/60">Every string is one discipline. Pull one and the others move with it, which is why they are built by the same hands.</p>
         </div>
       </div>
-      <Lazy className="absolute inset-0 z-[1] puppet-fade"><PuppetScene /></Lazy>
+      <Lazy className="absolute inset-0 z-[1] puppet-fade" margin="3000% 0px"><PuppetScene /></Lazy>
       <div className="relative z-[2] h-full flex flex-col justify-between px-5 md:px-[4vw] pt-32 pb-12 pointer-events-none">
         <div className="flex justify-between items-start gap-8">
           <div>
