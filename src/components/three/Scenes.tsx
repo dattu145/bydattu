@@ -354,8 +354,8 @@ function Puppet({ lift }: { lift: Ref }) {
     const px = THREE.MathUtils.clamp(pointer.x, -1, 1), py = THREE.MathUtils.clamp(pointer.y, -1, 1);
     const mob = size.width < 768;
     // phones: pull the camera back so the whole rig fits the narrow frame
-    const camZ = mob ? 10.5 / THREE.MathUtils.clamp((size.width / size.height) * 1.25, .5, 1) : 10.5;
-    if (Math.abs(s.camera.position.z - camZ) > .01) { s.camera.position.z = camZ; s.camera.position.y = mob ? 1.4 : .6; }
+    const camZ = mob ? 9 / THREE.MathUtils.clamp((size.width / size.height) * 1.25, .5, 1) : 10.5;
+    if (Math.abs(s.camera.position.z - camZ) > .01) { s.camera.position.z = camZ; s.camera.position.y = mob ? 2.3 : .6; }
     pos.x = THREE.MathUtils.damp(pos.x, (mob ? 0 : .8) + px * (mob ? .5 : 1.1), 4, dt);
     pos.y = THREE.MathUtils.damp(pos.y, 2.75 + py * .2 + lift.current * .7, 4, dt);
     const vx = (pos.x - lastX.current) / dt; lastX.current = pos.x;
