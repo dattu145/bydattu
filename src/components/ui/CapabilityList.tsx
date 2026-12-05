@@ -1,12 +1,13 @@
 'use client';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { AnimatePresence, motion, useScroll, useSpring, useMotionValueEvent } from 'framer-motion';
 import { SERVICES, mediaFor } from '@/content/site';
 import type { Item } from '@/components/three/SlideModel';
 import CursorBuild from '@/components/ui/CursorBuild';
+import CapsBackdrop from '@/components/ui/CapsBackdrop';
 import type { B } from '@/components/ui/Blueprint';
 
 // Immersive Websites: a website wireframe the cursor crew builds around the room, which sits in its hero frame
@@ -27,8 +28,25 @@ const SHOP: B[] = [
   [790, 420, 130, 50, 'c'],                                     // checkout
   [80, 396, 130, 84, 't'], [300, 500, 400, 30, 'o'],            // promo card, product strip
 ];
+// phones: the same two sites as tall portrait screens (frame 500 x 640), the 3D hero box centred in it
+const PORTRAIT: [number, number] = [500, 640];
+const SITE_P: B[] = [
+  [80, 112, 70, 14, 't'], [420, 112, 120, 12, 't'],            // logo, nav
+  [110, 140, 400, 22, 't'], [170, 172, 280, 10, 't'],           // headline, sub
+  [80, 200, 460, 380, 'o'],                                     // hero frame: the room
+  [80, 595, 34, 34, 'c'], [190, 595, 110, 32, 'o'], [320, 595, 110, 32, 'h'],   // ornament, buttons
+  [80, 648, 460, 36, 'h'],                                      // strip
+];
+const SHOP_P: B[] = [
+  [80, 112, 60, 14, 't'], [500, 106, 40, 24, 'h'],              // logo, cart
+  [80, 142, 460, 24, 'o'], [80, 176, 160, 12, 't'],             // search, breadcrumb
+  [80, 200, 460, 380, 'o'],                                     // featured product: the booth
+  [80, 596, 180, 14, 't'],                                      // price
+  [80, 622, 220, 36, 'c'], [320, 622, 220, 36, 'o'],            // add to cart, checkout
+  [80, 672, 460, 14, 't'],                                      // promo line
+];
 const SHOP_CREW = ['buyer', 'merchant', 'pricing', 'stock', 'checkout', 'promo'];
-const SlideModel = dynamic<{ items: Item[]; id: number; zoom?: number; fx?: 'paint' }>(() => import('@/components/three/SlideModel'), { ssr: false });
+const SlideModel = dynamic<{ items: Item[]; id: number; zoom?: number; fx?: 'paint'; lift?: number; lite?: boolean }>(() => import('@/components/three/SlideModel'), { ssr: false });
 
 /* Capabilities: a horizontal slide like the approach section, with a twist. The text panels slide sideways
    on the left while one shared 3D stage on the right swaps in each capability's models as you scroll
@@ -38,7 +56,7 @@ const M = (n: string) => `/models/sf/${n}.glb`;
 // one composed scene per capability: [model, position (floor at y=0), size, turn]
 const SCENES: Item[][] = [
   [{ src: M('room90s'), pos: [0, 0, 0], size: 3.1, rotY: -Math.PI / 2 }],
-  [{ src: M('eventstand'), pos: [-.3, 0, -.6], size: 2.6 }, { src: M('fabric'), pos: [-.3, 2.2, -.5], size: 1.4 },
+  [{ src: M('eventstand'), pos: [-.3, 0, -.6], size: 2.6 }, { src: M('fabric'), pos: [-.3, 2.2, -.5], size: 1.4, pin: true },
    { src: M('cart'), pos: [-1.6, 0, .7], size: 1, rotY: .6 }, { src: M('shoes'), pos: [1.2, 0, .6], size: .6, rotY: -.6 }],
   [{ src: M('gamingpc'), pos: [.6, 0, -.35], size: 2.1, rotY: -.2 }, { src: M('retropc'), pos: [-.55, 0, .45], size: 1.4, rotY: Math.PI / 2 + .35, plain: true }   /* quarter turn + undo the stage sway so the screen looks straight at you; no wire so it isn't see-through */],
   [{ src: M('robot'), pos: [0, 0, 0], size: 3.6, rotY: Math.PI / 2 + .35, rig: 'robot', look: 'pencil' }   /* face the viewer (undoes the stage's -.35 sway offset) */],
@@ -68,11 +86,11 @@ function Panel({ i }: { i: number }) {
     return () => ctx.revert();
   }, []);
   return (
-    <div ref={root} className="h-full px-6 md:pl-[4vw] md:pr-[3vw] pt-24 md:pt-[16vh] pb-4 md:pb-10 flex flex-col">
+    <div ref={root} className="h-full px-6 md:pl-[4vw] md:pr-[3vw] pt-[72px] md:pt-[16vh] pb-4 md:pb-10 flex flex-col">
       <div data-meta className="flex items-center gap-4 mono text-[10px] md:text-[11px] uppercase tracking-[.2em] text-black/50">
         <span className="text-[#5377b6]">{s.n} / 0{N}</span><span className="h-px w-10 bg-black/20" />Capabilities
       </div>
-      <h3 className="display mt-4 leading-[.98] tracking-[-.04em] text-[10vw] md:text-[4.8vw]">
+      <h3 className="display mt-2 md:mt-4 leading-[.98] tracking-[-.04em] text-[9vw] md:text-[4.8vw]">
         {s.title.split(' ').map((w, k) => (
           <span key={k} className="inline-block overflow-hidden align-top pb-[.1em] mr-[.25em]">
             {[...w].map((c, j) => <span key={j} data-ch className="inline-block">{c}</span>)}
@@ -80,10 +98,10 @@ function Panel({ i }: { i: number }) {
           </span>
         ))}
       </h3>
-      <p className="mt-3 max-w-md text-[14px] md:text-[17px] leading-relaxed text-black/65">
+      <p className="mt-2 md:mt-3 max-w-md text-[13px] md:text-[17px] leading-relaxed text-black/65">
         {s.text.split(' ').map((w, k) => <span key={k} data-w className="inline-block mr-[.28em]">{w}</span>)}
       </p>
-      <div className="mt-4 flex flex-wrap gap-2">
+      <div className="mt-3 md:mt-4 flex flex-wrap gap-2">
         {s.tags.map(t => <span key={t} data-tag className="rounded-full border border-[#5377b6]/35 text-[#5377b6] px-3 py-1 mono text-[9px] md:text-[10px] uppercase">{t}</span>)}
       </div>
       <div className="mt-auto hidden md:grid grid-cols-2 gap-3 max-w-[36vw]">
@@ -103,24 +121,29 @@ export default function CapabilityList() {
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end end'] });
   const p = useSpring(scrollYProgress, { stiffness: 120, damping: 28, restDelta: .0005 });
   const [cur, setCur] = useState(0);
+  const [phone, setPhone] = useState(false);
+  useEffect(() => { const m = matchMedia('(max-width: 767px)'); const on = () => setPhone(m.matches); on(); m.addEventListener('change', on); return () => m.removeEventListener('change', on); }, []);
+  const ui = phone ? 'pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 h-[93%] w-auto'
+                   : 'pointer-events-none absolute left-0 top-1/2 -translate-y-1/2 w-full';
   useMotionValueEvent(scrollYProgress, 'change', v => { const k = Math.min(N - 1, Math.round(v * (N - 1))); setCur(c => (c === k ? c : k)); });
   return (
     <div ref={ref} data-caps className="relative" style={{ height: `${N * 110}vh` }}>
       <div className="sticky top-0 h-screen overflow-hidden transition-colors duration-1000" style={{ backgroundColor: BG[cur] }}>
+        <CapsBackdrop />
         {/* stage: its own half (bottom on phones), so models never cross the copy */}
-        <div className="absolute inset-x-0 bottom-0 h-[46%] md:inset-y-0 md:left-auto md:right-0 md:w-1/2 md:h-full">
+        <div className="absolute inset-x-0 bottom-0 h-[58%] md:inset-y-0 md:left-auto md:right-0 md:w-1/2 md:h-full">
           <div className="absolute inset-[4%] rounded-full bg-[radial-gradient(closest-side,rgba(255,255,255,.6),transparent)]" />
           {/* the two site interfaces (and their models) sit a little left so the browser frame clears the screen edge */}
           <div className={`absolute inset-0 transition-transform duration-700 ${cur < 2 ? 'md:-translate-x-[5%]' : ''}`}>
-            {cur === 0 && <CursorBuild active={0} layout={SITE} label="Immersive" chrome={false} tight className="pointer-events-none absolute left-0 top-1/2 -translate-y-1/2 w-full" />}
-            {cur === 1 && <CursorBuild active={0} layout={SHOP} label="Shop" crew={SHOP_CREW} chrome={false} tight className="pointer-events-none absolute left-0 top-1/2 -translate-y-1/2 w-full" />}
-            <SlideModel items={SCENES[cur]} id={cur} zoom={ZOOM[cur]} fx={cur === 4 ? 'paint' : undefined} />
+            {cur === 0 && <CursorBuild key={`s${+phone}`} active={0} layout={phone ? SITE_P : SITE} frame={phone ? PORTRAIT : undefined} label="Immersive" chrome={false} tight className={ui} />}
+            {cur === 1 && <CursorBuild key={`p${+phone}`} active={0} layout={phone ? SHOP_P : SHOP} frame={phone ? PORTRAIT : undefined} label="Shop" crew={SHOP_CREW} chrome={false} tight className={ui} />}
+            <SlideModel items={SCENES[cur]} id={cur} zoom={ZOOM[cur] * (phone ? 1.15 : 1)} lite={phone} fx={cur === 4 ? 'paint' : undefined} lift={cur === 1 ? .3 : 0} />
           </div>
-          {CREDIT[cur] && <p className="absolute right-6 md:right-[4vw] bottom-6 md:bottom-[8vh] text-right mono text-[9px] md:text-[10px] uppercase tracking-[.16em] text-black/40">
-            <span className="hidden md:inline">Models via Sketchfab · {CREDIT[cur]}</span><span className="md:hidden">3D via Sketchfab</span></p>}
+          {CREDIT[cur] && <p className="hidden md:block absolute right-6 md:right-[4vw] bottom-6 md:bottom-[8vh] text-right mono text-[9px] md:text-[10px] uppercase tracking-[.16em] text-black/40">
+            <span className="hidden md:inline">Models via Sketchfab · {CREDIT[cur]}</span></p>}
         </div>
         {/* copy: clipped to the left half (top on phones) */}
-        <div className="absolute inset-x-0 top-0 h-[54%] md:h-full md:w-1/2 overflow-hidden">
+        <div className="absolute inset-x-0 top-0 h-[42%] md:h-full md:w-1/2 overflow-hidden">
           <AnimatePresence mode="wait">
             <motion.div key={cur} className="h-full" exit={{ opacity: 0, y: -24, transition: { duration: .3, ease: [.5, 0, .75, 0] } }}><Panel i={cur} /></motion.div>
           </AnimatePresence>

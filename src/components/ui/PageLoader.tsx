@@ -32,7 +32,10 @@ export default function PageLoader() {
   useEffect(() => {
     const lenis = (globalThis as { __lenis?: { stop(): void; start(): void } }).__lenis;
     lenis?.stop(); document.documentElement.style.overflow = 'hidden';
-    const urls = listFor(path);
+    // phones: only the first capability scene blocks the loader; the other scenes download in the background
+    const all = listFor(path), phone = matchMedia('(max-width: 767px)').matches;
+    const later = phone ? all.filter(u => u.includes('/sf/') && !u.includes('room90s')) : [];
+    const urls = all.filter(u => !later.includes(u));
     const got = urls.map(() => 0), tot = urls.map(() => 1);
     let target = 0, raf = 0, alive = true;
     const update = () => { const a = got.reduce((s, x) => s + x, 0), b = tot.reduce((s, x) => s + x, 0); target = urls.length ? (a / b) * 92 : 92; };
@@ -46,6 +49,7 @@ export default function PageLoader() {
     ]).then(() => {
       urls.forEach(u => useGLTF.preload(u));   // served from the HTTP cache now, parsed into three's cache
       target = 100;
+      later.forEach((u, i) => setTimeout(() => useGLTF.preload(u), 1500 + i * 400));
       setTimeout(() => { if (!alive) return; setDone(true); lenis?.start(); document.documentElement.style.overflow = ''; setTimeout(() => setGone(true), 1100); }, 450);
     });
     return () => { alive = false; cancelAnimationFrame(raf); lenis?.start(); document.documentElement.style.overflow = ''; };

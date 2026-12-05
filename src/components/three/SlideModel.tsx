@@ -36,7 +36,7 @@ const pencilVert = /* glsl */ `
    with a cart, sale sign and shoes; a desk of computers; ...). Every model keeps its texture with a thin
    blue wireframe over it. The whole set rises in when the slide changes, sways gently and leans to the cursor. */
 
-export type Item = { src: string; pos: [number, number, number]; size: number; rotY?: number; rig?: 'robot'; look?: 'pencil'; plain?: boolean };
+export type Item = { src: string; pos: [number, number, number]; size: number; rotY?: number; rig?: 'robot'; look?: 'pencil'; plain?: boolean; pin?: boolean };
 
 function Piece({ src, pos, size, rotY = 0, rig, look, plain }: Item) {
   const { scene, animations } = useGLTF(src);
@@ -114,7 +114,7 @@ function Paint() {
   })}</>;
 }
 
-function Set({ items, zoom = 1, fx }: { items: Item[]; zoom?: number; fx?: 'paint' }) {
+function Set({ items, zoom = 1, fx, lift = 0, lite }: { items: Item[]; zoom?: number; fx?: 'paint'; lift?: number; lite?: boolean }) {
   const g = useRef<THREE.Group>(null!), fit = useRef<THREE.Group>(null!);
   const born = useRef(0);
   // centre the whole composed set in the stage and scale it to fill the frame, whatever the pieces add up to
@@ -122,12 +122,16 @@ function Set({ items, zoom = 1, fx }: { items: Item[]; zoom?: number; fx?: 'pain
     const o = g.current, f = fit.current;
     const keep = [o.position.clone(), o.rotation.clone(), o.scale.clone()];
     o.position.set(0, 0, 0); o.rotation.set(0, 0, 0); o.scale.set(1, 1, 1); f.position.set(0, 0, 0); f.scale.set(1, 1, 1);
+    items.forEach((it, i) => { const ch = f.children[i]; if (it.pin && ch) ch.position.y = it.pos[1]; });
     o.updateMatrixWorld(true);
     const b = new THREE.Box3().setFromObject(f), c = b.getCenter(new THREE.Vector3()), sz = b.getSize(new THREE.Vector3());
     const k = Math.min(2.7 / sz.x, 2.4 / sz.y, 2.7 / sz.z) * zoom;
     f.scale.setScalar(k); f.position.copy(c).multiplyScalar(-k);
+    // lift raises the set on screen; pinned pieces (e.g. the SALE sign) are pushed back down so they stay put
+    f.position.y += lift;
+    items.forEach((it, i) => { const ch = f.children[i]; if (it.pin && ch) ch.position.y = it.pos[1] - lift / k; });
     o.position.copy(keep[0] as THREE.Vector3); o.rotation.copy(keep[1] as THREE.Euler); o.scale.copy(keep[2] as THREE.Vector3);
-  }, [items, zoom]);
+  }, [items, zoom, lift]);
   useFrame((st, dt) => {
     born.current = Math.min(1, born.current + dt * 1.2);
     const e = 1 - Math.pow(1 - born.current, 3);
@@ -141,18 +145,19 @@ function Set({ items, zoom = 1, fx }: { items: Item[]; zoom?: number; fx?: 'pain
       <group ref={fit}>{items.map(it => <Piece key={it.src} {...it} />)}</group>
       {fx === 'paint' && <>{/* warm fill inside the room so its corner isn't murky */}
         <ambientLight intensity={.7} color="#fff4e6" /><pointLight position={[0, 1.1, 1.4]} intensity={7} distance={6} decay={1.5} color="#fff1dc" />
-        <Paint /><ContactShadows position={[0, -1.25, 0]} scale={6} blur={2.6} opacity={.35} far={3} color="#7a4a3a" /></>}
+        <Paint />{!lite && <ContactShadows position={[0, -1.25, 0]} scale={6} blur={2.6} opacity={.35} far={3} color="#7a4a3a" />}</>}
     </group>);
 }
 
-export default function SlideModel({ items, id, zoom, fx }: { items: Item[]; id: number; zoom?: number; fx?: 'paint' }) {
+export default function SlideModel({ items, id, zoom, fx, lift, lite }: { items: Item[]; id: number; zoom?: number; fx?: 'paint'; lift?: number; lite?: boolean }) {
   return (
-    <Canvas dpr={[1, 2]} camera={{ position: [0, 1.2, 7.2], fov: 38 }} gl={{ antialias: true, alpha: true }}
+    // phones: lower pixel ratio, no MSAA, no soft shadow, so the slide swaps stay smooth
+    <Canvas dpr={lite ? [1, 1.25] : [1, 2]} camera={{ position: [0, 1.2, 7.2], fov: 38 }} gl={{ antialias: !lite, alpha: true, powerPreference: 'high-performance' }}
       onCreated={({ camera }) => camera.lookAt(0, 0, 0)}>
       <hemisphereLight args={['#ffffff', '#c9d4ea', 1.6]} />
       <directionalLight position={[3, 5, 4]} intensity={1.6} />
       <directionalLight position={[-4, 2, -3]} intensity={.6} color="#9db6e3" />
-      <Suspense fallback={null}><Set key={id} items={items} zoom={zoom} fx={fx} /></Suspense>
+      <Suspense fallback={null}><Set key={id} items={items} zoom={zoom} fx={fx} lift={lift} lite={lite} /></Suspense>
     </Canvas>
   );
 }
