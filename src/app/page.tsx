@@ -249,20 +249,30 @@ function Numbers() {
   );
 }
 
-/* 7 ─ STATEMENT: a big quote with an image window */
+/* 7 ─ STATEMENT: the quote runs full width, the three principles behind it sit underneath (no imagery) */
+const BELIEFS = [
+  ['Invisible craft', 'Load times, edge cases, accessibility: the work you only notice when it is missing.'],
+  ['Built to last', 'Clean systems that stay easy to change long after launch.'],
+  ['Felt, not explained', 'Motion and detail that make a brand feel inevitable.'],
+];
 function Statement() {
   return (
-    <section className="px-5 md:px-[4vw] py-8 md:py-20 grid md:grid-cols-12 gap-10 items-center">
-      <div className="md:col-span-5">
-        <Reveal>
-          <ShotStack shot={HOME_IMAGES.quote} label="Belief" className="aspect-[5/4]" />
-        </Reveal>
-      </div>
-      <div className="md:col-span-7">
+    <section className="px-5 md:px-[4vw] py-10 md:py-24">
+      <div className="flex justify-between items-start">
         <SectionLabel n="06">Belief</SectionLabel>
-        <ScrollWords className="display text-[9vw] md:text-[4.2vw] !leading-[1.05] mt-8"
-          text="Good design is invisible until it's gone. I build the parts nobody notices, so the parts everybody loves can shine." />
-        <p className="mono text-xs uppercase tracking-widest text-mute mt-8">— {SITE.name}</p>
+        <p className="mono text-xs uppercase tracking-widest text-mute">— {SITE.name}</p>
+      </div>
+      <ScrollWords className="display text-[9vw] md:text-[4.6vw] !leading-[1.05] mt-6 md:mt-8 max-w-[22ch]"
+        text="Good design is invisible until it's gone. I build the parts nobody notices, so the parts everybody loves can shine." />
+      <div className="mt-10 md:mt-16 grid md:grid-cols-3 border-t hairline">
+        {BELIEFS.map(([t, d], i) => (
+          <Reveal key={t} delay={i * .08}>
+            <div className="h-full border-b md:border-b-0 md:border-r last:border-r-0 hairline py-6 md:py-8 md:px-6 md:first:pl-0">
+              <p className="mono text-[11px] uppercase tracking-[.22em]"><span className="text-[#5377b6]">0{i + 1}</span>&nbsp;&nbsp;{t}</p>
+              <p className="mt-3 text-[15px] md:text-[17px] leading-relaxed text-mute max-w-[26rem]">{d}</p>
+            </div>
+          </Reveal>
+        ))}
       </div>
     </section>
   );
