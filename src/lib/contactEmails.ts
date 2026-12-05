@@ -5,22 +5,28 @@
 export type Lead = { name: string; email: string; phone: string; type: string; budget: string; message: string };
 
 const C = { stone: '#f3f1ec', ink: '#141414', blue: '#5377b6', red: '#e5322d', mute: '#6b6b6b', line: '#e2ded5' };
-const FONT = `-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif`;
-const MONO = `'SFMono-Regular',Menlo,Consolas,monospace`;
+// the site's own type (Google Sans Flex + Space Mono) where the mail app loads web fonts (Apple Mail, iOS);
+// clean system sans elsewhere (Gmail strips web fonts)
+const FONT = `'Google Sans Flex','Google Sans','Space Grotesk',-apple-system,BlinkMacSystemFont,'Helvetica Neue',Helvetica,Arial,sans-serif`;
+const MONO = `'Space Mono','SFMono-Regular',Menlo,Consolas,monospace`;
+const FONTS_LINK = `<link href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@300;400;500&family=Space+Grotesk:wght@300;400;500&family=Space+Mono&display=swap" rel="stylesheet">`;
+
+/** headline in the site's style: medium weight, tight tracking, second line light and blue */
+const headline = (a: string, b: string) => `<h1 style="margin:0 0 22px;font-family:${FONT};font-size:36px;line-height:1.08;font-weight:500;letter-spacing:-1.4px;color:#141414">${a}<br><span style="font-weight:300;color:#5377b6">${b}</span></h1>`;
 
 export const esc = (s: string) => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 
 /** the favicon mark: black "d" + red dot on a stone tile */
 const logo = `
 <table role="presentation" cellpadding="0" cellspacing="0"><tr>
-  <td style="width:44px;height:44px;background:${C.stone};border:1px solid ${C.line};border-radius:10px;text-align:center;vertical-align:middle;font-family:${FONT};font-size:30px;font-weight:800;line-height:44px;color:${C.ink};letter-spacing:-1px">d<span style="color:${C.red}">.</span></td>
-  <td style="padding-left:12px;font-family:${FONT};font-size:20px;font-weight:600;color:${C.ink};letter-spacing:-.5px">bydattu<span style="color:${C.red}">.</span></td>
+  <td style="width:44px;height:44px;background:${C.stone};border:1px solid ${C.line};border-radius:10px;text-align:center;vertical-align:middle;font-family:${FONT};font-size:30px;font-weight:600;line-height:44px;color:${C.ink};letter-spacing:-1.5px">d<span style="color:${C.red}">.</span></td>
+  <td style="padding-left:12px;font-family:${FONT};font-size:21px;font-weight:500;color:${C.ink};letter-spacing:-.6px">bydattu<span style="color:${C.red}">.</span></td>
 </tr></table>`;
 
 const eyebrow = (t: string) => `<p style="margin:0 0 10px;font-family:${MONO};font-size:11px;letter-spacing:2.5px;text-transform:uppercase;color:${C.blue}">${t}</p>`;
 
 function shell(title: string, body: string, footer: string) {
-  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title></head>
+  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title>${FONTS_LINK}</head>
 <body style="margin:0;padding:0;background:${C.stone}">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${C.stone}"><tr><td align="center" style="padding:32px 16px">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:580px">
@@ -39,16 +45,16 @@ const row = (k: string, v: string) => `<tr>
   <td style="padding:12px 0;border-top:1px solid ${C.line};font-size:15px;color:${C.ink}">${v}</td></tr>`;
 
 const button = (href: string, label: string, dark = true) =>
-  `<a href="${href}" style="display:inline-block;margin:0 8px 8px 0;padding:13px 24px;border-radius:999px;font-family:${FONT};font-size:14px;font-weight:600;text-decoration:none;${dark ? `background:${C.ink};color:#ffffff` : `border:1.5px solid ${C.ink};color:${C.ink}`}">${label}</a>`;
+  `<a href="${href}" style="display:inline-block;margin:0 8px 8px 0;padding:13px 24px;border-radius:999px;font-family:${FONT};font-size:14px;font-weight:500;letter-spacing:.2px;text-decoration:none;${dark ? `background:${C.ink};color:#ffffff` : `border:1.5px solid ${C.ink};color:${C.ink}`}">${label}</a>`;
 
 /** to the person who filled the form */
 export function clientEmail(l: Lead, phone: string, linktree: string) {
   const first = esc(l.name.split(' ')[0] || l.name);
   const body = `
     ${eyebrow('Request received')}
-    <h1 style="margin:0 0 18px;font-size:30px;line-height:1.15;font-weight:700;letter-spacing:-1px">Thanks for reaching out, ${first}<span style="color:${C.red}">.</span></h1>
-    <p style="margin:0 0 14px;font-size:16px;line-height:1.65;color:#333">Your project request has been received. I&rsquo;ll go through the details and <b>call you within a day</b> to talk it through, with first thoughts and a few questions.</p>
-    <p style="margin:0 0 26px;font-size:16px;line-height:1.65;color:#333">Here&rsquo;s a copy of what you sent:</p>
+    ${headline(`Thanks for reaching out, ${first}.`, 'I&rsquo;ll call you soon.')}
+    <p style="margin:0 0 14px;font-size:16px;line-height:1.7;color:#4a4a4a">Your project request has been received. I&rsquo;ll go through the details and <b>call you within a day</b> to talk it through, with first thoughts and a few questions.</p>
+    <p style="margin:0 0 22px;font-size:16px;line-height:1.7;color:#4a4a4a">Here&rsquo;s a copy of what you sent:</p>
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
       ${row('Project', esc(l.type))}${row('Budget', esc(l.budget))}${row('Message', esc(l.message).replace(/\n/g, '<br>'))}
     </table>
@@ -66,8 +72,7 @@ export function ownerEmail(l: Lead) {
   const tel = l.phone ? `<a href="tel:${l.phone.replace(/[^\d+]/g, '')}" style="color:${C.blue};text-decoration:none">${esc(l.phone)}</a>` : '<span style="color:#999">Not given</span>';
   const body = `
     ${eyebrow('New project request')}
-    <h1 style="margin:0 0 8px;font-size:28px;line-height:1.15;font-weight:700;letter-spacing:-1px">${esc(l.name)} wants to build a ${esc(l.type.toLowerCase())}<span style="color:${C.red}">.</span></h1>
-    <p style="margin:0 0 24px;font-size:15px;color:${C.mute}">Reach out to them within a day.</p>
+    ${headline(`${esc(l.name)} wants a ${esc(l.type.toLowerCase())}.`, 'Call them within a day.')}
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
       ${row('Name', esc(l.name))}
       ${row('Email', `<a href="mailto:${esc(l.email)}" style="color:${C.blue};text-decoration:none">${esc(l.email)}</a>`)}
