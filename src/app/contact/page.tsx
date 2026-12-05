@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { ContourField, Lazy, PageHeader, Reveal } from '@/components/ui/Shell';
 import { SITE } from '@/content/site';
+import confetti from 'canvas-confetti';
 
 const TYPES = ['Website', 'Commerce', 'Software', 'AI system', 'Something else'];
 const BUDGETS = ['Below ₹10k', '₹10k – ₹50k', '₹50k – ₹2L', '₹2L+', 'Not sure yet'];
@@ -52,14 +53,25 @@ function useLocalTime(tz: string) {
 export default function Contact() {
   const [type, setType] = useState(TYPES[0]);
   const [budget, setBudget] = useState(BUDGETS[4]);
-  const [sent, setSent] = useState(false);
+  const [state, setState] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
+  const [err, setErr] = useState(''), [who, setWho] = useState('');
   const time = useLocalTime(SITE.timezone);
-  const submit = (e: React.FormEvent<HTMLFormElement>) => {
+  const submit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const f = new FormData(e.currentTarget);
-    const body = `Name: ${f.get('name')}\nEmail: ${f.get('email')}\nPhone: ${f.get('phone') || '-'}\nProject: ${type}\nBudget: ${budget}\n\n${f.get('message')}`;
-    window.location.href = `mailto:${SITE.email}?subject=${encodeURIComponent(`New project: ${type}`)}&body=${encodeURIComponent(body)}`;
-    setSent(true);
+    if (state === 'sending') return;
+    const f = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
+    setState('sending'); setErr('');
+    try {
+      const r = await fetch('/api/contact', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...f, type, budget }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.ok) throw new Error(j.error || 'Could not send right now. Please try again.');
+      setWho((f.name || '').split(' ')[0]); setState('sent');
+      // celebrate in the theme colours
+      const colors = ['#5377b6', '#141414', '#e5322d', '#f3f1ec'];
+      confetti({ particleCount: 140, spread: 80, origin: { y: .6 }, colors });
+      setTimeout(() => confetti({ particleCount: 80, angle: 60, spread: 60, origin: { x: 0, y: .7 }, colors }), 250);
+      setTimeout(() => confetti({ particleCount: 80, angle: 120, spread: 60, origin: { x: 1, y: .7 }, colors }), 400);
+    } catch (x) { setErr((x as Error).message); setState('error'); }
   };
   const field = 'peer w-full bg-transparent border-b border-black/15 pt-7 pb-3 text-xl outline-none transition-colors focus:border-[#5377b6] placeholder-transparent';
   const label = 'pointer-events-none absolute left-0 top-7 text-xl text-black/35 transition-all duration-300 peer-focus:top-0 peer-focus:text-[11px] peer-focus:tracking-[.18em] peer-focus:uppercase peer-focus:text-[#5377b6] peer-[:not(:placeholder-shown)]:top-0 peer-[:not(:placeholder-shown)]:text-[11px] peer-[:not(:placeholder-shown)]:tracking-[.18em] peer-[:not(:placeholder-shown)]:uppercase';
@@ -113,6 +125,15 @@ export default function Contact() {
 
           {/* right: the form */}
           <Reveal delay={.12}>
+            {state === 'sent' ? (
+              <div role="status" className="h-full rounded-[28px] border border-black/10 bg-[#f3f1ec]/75 backdrop-blur-md p-8 md:p-12 shadow-[0_40px_80px_-50px_rgba(31,49,96,.55)] flex flex-col justify-center">
+                <span className="flex h-14 w-14 items-center justify-center rounded-full bg-[#5377b6] text-white text-2xl">✓</span>
+                <p className="mono text-[11px] uppercase tracking-[.18em] text-[#5377b6] mt-8">Request sent</p>
+                <h2 className="display text-[10vw] md:text-[3.6vw] leading-[1.05] tracking-[-.03em] mt-3">Thank you{who ? `, ${who}` : ''}<span className="serif">.</span></h2>
+                <p className="mt-5 max-w-[30rem] text-lg leading-relaxed text-black/65">Your request is in. <b className="text-[#141414] font-medium">I&apos;ll call you within a day</b> to talk it through. A confirmation with a copy of your message is on its way to your inbox.</p>
+                <button type="button" onClick={() => setState('idle')} className="mt-10 self-start rounded-full border border-black/15 px-6 py-3 text-sm text-black/65 transition-colors hover:border-[#5377b6] hover:text-[#5377b6]">Send another message</button>
+              </div>
+            ) : (
             <form onSubmit={submit} className="h-full rounded-[28px] border border-black/10 bg-[#f3f1ec]/75 backdrop-blur-md p-8 md:p-12 shadow-[0_40px_80px_-50px_rgba(31,49,96,.55)] space-y-10">
               <div>
                 <p className="mono text-[11px] uppercase tracking-[.18em] text-black/45 mb-4">I&apos;m interested in</p>
@@ -129,13 +150,18 @@ export default function Contact() {
                 <div className="flex flex-wrap gap-2">{BUDGETS.map(b => <button type="button" key={b} onClick={() => setBudget(b)} className={chip(budget === b)}>{b}</button>)}</div>
               </div>
               <div className="flex flex-wrap items-center gap-6 pt-2">
-                <button className="group inline-flex items-center gap-3 rounded-full bg-[#141414] text-white px-9 py-4 font-medium transition-colors duration-300 hover:bg-[#5377b6]">
-                  {sent ? 'Opening your mail app…' : 'Send message'}
-                  <span className="transition-transform duration-300 group-hover:translate-x-1">→</span>
+                <button disabled={state === 'sending'} className="group inline-flex items-center gap-3 rounded-full bg-[#141414] text-white px-9 py-4 font-medium transition-colors duration-300 hover:bg-[#5377b6] disabled:opacity-60 disabled:cursor-wait">
+                  {state === 'sending' ? 'Sending…' : 'Send message'}
+                  <span className={`transition-transform duration-300 group-hover:translate-x-1 ${state === 'sending' ? 'animate-pulse' : ''}`}>→</span>
                 </button>
-                <p className="text-sm text-black/45">Opens your mail app with everything filled in.</p>
+                {state === 'error'
+                  ? <p role="alert" className="text-sm text-[#e5322d]">{err}</p>
+                  : <p className="text-sm text-black/45">I&apos;ll call you within a day.</p>}
               </div>
+              {/* honeypot: hidden from people, bots fill it */}
+              <input name="company" tabIndex={-1} autoComplete="off" aria-hidden className="hidden" />
             </form>
+            )}
           </Reveal>
         </div>
 

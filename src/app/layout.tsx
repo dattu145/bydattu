@@ -12,7 +12,7 @@ import PageLoader from '@/components/ui/PageLoader';
 export const metadata: Metadata = {
   title: { default: `${SITE.name}: ${SITE.role}`, template: `%s · ${SITE.name}` },
   description: SITE.tagline,
-  icons: { icon: '/favicon.svg' },
+  icons: { icon: '/favicon.svg?v=2' },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

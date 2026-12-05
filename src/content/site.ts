@@ -3,7 +3,7 @@ export const SITE = {
   person: 'Datta Vignesh',
   role: 'Creative Developer & Digital Craftsman',
   domain: 'bydattu.com',
-  email: 'hello@bydattu.com',
+  email: 'bydattu@gmail.com',
   location: 'Available worldwide',
   tagline: 'I build websites that feel like objects — tactile, cinematic, alive.',
   /** Hero dashboard: EDIT these to match reality before launch. */
