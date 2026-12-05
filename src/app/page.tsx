@@ -53,18 +53,21 @@ function Hero() {
   const { ref, progress } = usePin('pin');
   const crane = useRef<CraneState>({ x: 9, y: 9, vx: 0, vy: 0, on: false });
   // one continuous pinned section: blob + headline first, then the chip builds itself in the same frame
+  // phones: the rig starts below the buttons and scrolls up into full view before it fades into the chip
+  const [phone, setPhone] = useState(false);
+  useLayoutEffect(() => setPhone(matchMedia('(max-width: 767px)').matches), []);
   const depth = useProgressRef(useTransform(progress, [0, .3], [0, 1]));
-  const build = useProgressRef(useTransform(progress, [.1, 1], [0, 1]));
+  const build = useProgressRef(useTransform(progress, phone ? [.18, 1] : [.1, 1], [0, 1]));
   const textY = useTransform(progress, [0, .2], ['0vh', '-18vh']);
   const textOp = useTransform(progress, [0, .1], [1, 0]);
-  const chipOp = useTransform(progress, [.07, .15, .9, 1], [0, 1, 1, 0]);
-  const puppetOp = useTransform(progress, [0, .1], [1, 0]);
-  const puppetY = useTransform(progress, [0, .12], ['0vh', '-25vh']);
+  const chipOp = useTransform(progress, phone ? [.17, .25, .9, 1] : [.07, .15, .9, 1], [0, 1, 1, 0]);
+  const puppetOp = useTransform(progress, phone ? [.15, .23] : [0, .1], [1, 0]);
+  const puppetY = useTransform(progress, phone ? [0, .2] : [0, .12], phone ? ['0vh', '-62vh'] : ['0vh', '-25vh']);
   return (
     <section ref={ref} className="relative h-[500vh]">
       <div className="sticky top-0 h-screen overflow-hidden">
                 <motion.div style={{ opacity: chipOp, WebkitMaskImage: 'linear-gradient(to bottom,#000 70%,transparent)', maskImage: 'linear-gradient(to bottom,#000 70%,transparent)' }} className="absolute inset-0"><ChipBuild progress={build} /></motion.div>
-        {HERO_VISUAL === 'puppet' && <motion.div style={{ opacity: puppetOp, y: puppetY }} className="absolute inset-0 z-[5] puppet-fade"><Lazy className="absolute inset-0" margin="3000% 0px"><PuppetScene hero /></Lazy></motion.div>}
+        {HERO_VISUAL === 'puppet' && <motion.div style={{ opacity: puppetOp, y: puppetY, height: phone ? '162vh' : undefined }} className="absolute inset-0 z-[5] puppet-fade"><Lazy className="absolute inset-0" margin="3000% 0px"><PuppetScene hero /></Lazy></motion.div>}
         {HERO_VISUAL === 'blob' && <div className="pointer-events-none absolute inset-0 z-[5]"><Lazy><HeroBlob scroll={depth} /></Lazy></div>}
         {HERO_VISUAL === 'dots' && <div className="pointer-events-none absolute left-0 right-0 bottom-[4svh] h-[36svh] md:left-auto md:right-[1vw] md:top-[14vh] md:bottom-[16vh] md:h-auto md:w-[40vw]"><DotMorph scroll={depth} crane={crane} /></div>}
         {HERO_VISUAL === 'dots' && <div className="pointer-events-none absolute inset-0 z-[6]"><CraneFlight out={crane} scroll={depth} /></div>}
