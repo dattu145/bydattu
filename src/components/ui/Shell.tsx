@@ -289,9 +289,9 @@ export function Nav() {
   return (
     <>
     {/* logo sits outside the difference-blended header so its paper fill stays solid */}
-    <Link href="/" className="fixed top-5 left-5 md:left-8 z-[51] text-3xl text-[#141414] bg-[#F1EFEC] border-[2px] border-[#141414] px-2 pt-0 pb-1 leading-none"><Wordmark /></Link>
+    <Link href="/" className="fixed top-4 md:top-5 left-4 md:left-8 z-[51] text-[22px] md:text-3xl text-[#141414] bg-[#F1EFEC] border-[1.5px] md:border-[2px] border-[#141414] px-1.5 md:px-2 pt-0 pb-1 leading-none"><Wordmark /></Link>
     <header className="fixed top-0 inset-x-0 z-50 px-5 md:px-8 pt-5 flex items-center justify-between mix-blend-difference text-white pointer-events-none [&>*]:pointer-events-auto">
-      <span aria-hidden className="invisible text-3xl border-[2px] px-2 pt-0 pb-1 leading-none"><Wordmark /></span>
+      <span aria-hidden className="invisible text-[22px] md:text-3xl border-[1.5px] md:border-[2px] px-1.5 md:px-2 pt-0 pb-1 leading-none"><Wordmark /></span>
       <nav className="hidden md:flex items-center gap-8">
         {NAV.map(n => (
           <Link key={n.href} href={n.href} className="group relative mono text-[11px] uppercase tracking-[.14em]">
@@ -301,12 +301,24 @@ export function Nav() {
         ))}
       </nav>
       <button aria-label="Menu" onClick={() => setOpen(o => !o)} className="md:hidden mono text-xs">{open ? 'CLOSE' : 'MENU'}</button>
-      {open && (
-        <div className="fixed inset-0 -z-10 bg-ink flex flex-col justify-center gap-2 px-6 md:hidden">
-          {NAV.map(n => <Link key={n.href} href={n.href} className="display text-6xl">{n.label}</Link>)}
-        </div>
-      )}
     </header>
+    {/* mobile menu: outside the blended header so it is a solid panel. Opens as a circle from the button,
+        over a slow-moving blue glow; links rise in one after another. */}
+    <div aria-hidden={!open} className={`md:hidden fixed inset-0 z-[49] bg-[#141414] text-[#f3f1ec] overflow-hidden transition-[clip-path] duration-[900ms] ease-[cubic-bezier(.76,0,.24,1)] ${open ? '[clip-path:circle(150%_at_calc(100%-2.5rem)_2.4rem)]' : '[clip-path:circle(0%_at_calc(100%-2.5rem)_2.4rem)] pointer-events-none'}`}>
+      <div className="absolute -inset-1/4 opacity-70 animate-[menuGlow_14s_ease-in-out_infinite_alternate]" style={{ background: 'radial-gradient(40% 35% at 30% 30%, rgba(83,119,182,.55), transparent 70%), radial-gradient(35% 30% at 75% 70%, rgba(157,182,227,.3), transparent 70%)' }} />
+      <div className="absolute inset-0 opacity-[.07] mix-blend-screen" style={{ backgroundImage: 'repeating-linear-gradient(0deg, #fff 0 1px, transparent 1px 4px)' }} />
+      <nav className="relative h-full flex flex-col justify-center px-6 gap-1">
+        {NAV.map((n, i) => (
+          <Link key={n.href} href={n.href} onClick={() => setOpen(false)} className="group flex items-baseline gap-4 overflow-hidden py-1">
+            <span className={`mono text-[10px] text-[#9db6e3] transition-all duration-700 ${open ? 'opacity-100' : 'opacity-0'}`} style={{ transitionDelay: open ? `${300 + i * 70}ms` : '0ms' }}>0{i + 1}</span>
+            <span className={`display text-[13vw] leading-[1.05] tracking-[-.03em] transition-transform duration-[900ms] ease-[cubic-bezier(.16,1,.3,1)] ${open ? 'translate-y-0' : 'translate-y-[110%]'} ${path.startsWith(n.href) ? 'text-[#9db6e3]' : ''}`} style={{ transitionDelay: open ? `${250 + i * 70}ms` : '0ms' }}>{n.label}</span>
+          </Link>
+        ))}
+        <div className={`mt-10 flex flex-col gap-2 mono text-[10px] uppercase tracking-[.16em] text-white/50 transition-opacity duration-700 ${open ? 'opacity-100 delay-700' : 'opacity-0'}`}>
+          <a href={`mailto:${SITE.email}`}>{SITE.email}</a><span>{SITE.status.next}</span>
+        </div>
+      </nav>
+    </div>
     </>
   );
 }

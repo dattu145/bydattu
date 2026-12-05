@@ -35,7 +35,7 @@ function addFlap(m: THREE.Material) {
 
 type P = { out: React.MutableRefObject<CraneState>; scroll?: React.MutableRefObject<number> };
 const sm = (x: number) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
-const HOME = new THREE.Vector3(2.45, 0, 0);                                     // centre of the dot cluster in world space
+const HOME = new THREE.Vector3(2.45, 0, 0), HOME_M = new THREE.Vector3(0, -1.5, 0);   // mobile: the cluster sits under the text                                     // centre of the dot cluster in world space
 
 function Crane({ out, scroll }: P) {
   const { scene } = useGLTF(MODELS.crane.file);
@@ -54,10 +54,11 @@ function Crane({ out, scroll }: P) {
   }, [scene]);
   const prev = useRef(new THREE.Vector3()), v = new THREE.Vector3(), look = new THREE.Vector3(), ndc = new THREE.Vector3(), last = useRef(new THREE.Vector2());
   const dir = useRef(new THREE.Vector3(-1, 0, 0)), bank = useRef(0), q = useMemo(() => new THREE.Quaternion(), []), m4 = useMemo(() => new THREE.Matrix4(), []);
-  useFrame(({ clock, camera, gl }, dt) => {
-    const t = clock.elapsedTime * .55;
-    // a looping lissajous flight through (and in front of / behind) the cluster
-    const p = new THREE.Vector3(Math.sin(t) * 1.6, Math.sin(t * 2) * .8 + Math.sin(t * .5) * .25, Math.cos(t) * 1).add(HOME);
+  useFrame(({ clock, camera, gl, size }, dt) => {
+    const t = clock.elapsedTime * .55, mob = size.width < 768, amp = mob ? .55 : 1;
+    obj.scale.setScalar(mob ? .18 : .3);
+    // a looping lissajous flight through (and in front of / behind) the cluster; tighter and smaller on phones
+    const p = new THREE.Vector3(Math.sin(t) * 1.6 * amp, (Math.sin(t * 2) * .8 + Math.sin(t * .5) * .25) * amp, Math.cos(t) * 1).add(mob ? HOME_M : HOME);
     // scroll exit: the crane swoops right up to the lens (macro close-up), then climbs out over the camera
     const f = sm(scroll?.current ?? 0);
     if (f > 0) {

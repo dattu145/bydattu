@@ -8,6 +8,32 @@ import { MODELS } from '@/content/site';
 import { useWebGL } from './webgl';
 import { sketchVert, sketchFrag } from './HeroBlob';
 
+/* Chip look. 'light' = airy white porcelain with blue rims and blue-traced detail (current).
+   'sketch' = the original cream pencil-hatching shader. Flip this to revert. */
+const CHIP_SHADER: 'light' | 'sketch' = 'light';
+
+const lightFrag = /* glsl */ `
+  uniform sampler2D uMap; uniform float uHasMap, uTime; uniform vec2 uRes;
+  varying vec3 vN, vV; varying vec2 vUv;
+  void main(){
+    vec3 n = normalize(vN), v = normalize(vV);
+    if (dot(n, v) < 0.) n = -n;
+    vec3 L = normalize(vec3(.4, .9, .5));
+    float diff = max(dot(n, L), 0.);
+    float spec = pow(max(dot(reflect(-L, n), v), 0.), 40.);
+    float tex = uHasMap > .5 ? dot(texture2D(uMap, vUv).rgb, vec3(.3, .59, .11)) : .7;
+    float edge = uHasMap > .5 ? smoothstep(.06, .22, length(vec2(dFdx(tex), dFdy(tex))) * 6.) : 0.;
+    float rim = pow(1. - max(dot(n, v), 0.), 4.);
+    vec3 white = vec3(.98, .978, .972), shade = vec3(.88, .875, .865), blue = vec3(.325, .467, .714), sky = vec3(.62, .72, .89);
+    vec3 col = mix(shade, white, diff * .8 + .2);
+    col = mix(col, sky, smoothstep(.35, .05, tex) * .08);                                    // darker texture areas pick up a pale blue
+    col = mix(col, blue, clamp(edge * .6 + rim * .15, 0., 1.));               // circuitry + silhouettes traced in blue
+    float sweep = smoothstep(.0, .5, sin(gl_FragCoord.x * .004 - gl_FragCoord.y * .002 + uTime * .6) * .5 + .5);
+    col += spec * .5 + sweep * .03;                                           // soft highlight + slow light sweep
+    gl_FragColor = vec4(col, 1.);
+  }
+`;
+
 /** Construction section: the pencil-sketch microchip builds itself layer by layer. Every part travels
  *  straight down its stacking axis only, in order; a macro camera glides between close-ups of the places
  *  where parts are landing, then pulls back to reveal the finished chip. Driven by scroll (0..1). */
@@ -44,10 +70,10 @@ function Build({ progress }: { progress: React.MutableRefObject<number> }) {
     meshes.forEach((m, k) => {
       const src = m.material as THREE.MeshStandardMaterial;
       m.material = new THREE.ShaderMaterial({
-        vertexShader: sketchVert, fragmentShader: sketchFrag, side: THREE.DoubleSide,
+        vertexShader: sketchVert, fragmentShader: CHIP_SHADER === 'light' ? lightFrag : sketchFrag, side: THREE.DoubleSide,
         uniforms: { ...shared, uMap: { value: src.map ?? null }, uHasMap: { value: src.map ? 1 : 0 } },
       });
-      parts.push({ o: m, home: m.position.y, lift: 1.2 + k * .06, start: .04 + (k / meshes.length) * .7 });
+      parts.push({ o: m, home: m.position.y, lift: 1.2 + k * .06, start: (k / meshes.length) * .72 });
     });
     const b = new THREE.Box3().setFromObject(s), c = b.getCenter(new THREE.Vector3()), sz = b.getSize(new THREE.Vector3());
     s.position.sub(c);
@@ -72,6 +98,9 @@ function Build({ progress }: { progress: React.MutableRefObject<number> }) {
     camera.position.lerp(pos.add(new THREE.Vector3(pointer.x * .08, pointer.y * .05, 0)), 1 - Math.exp(-6 * dt));
     look.lerp(tgt, 1 - Math.exp(-6 * dt));
     camera.lookAt(look);
+    // portrait screens: widen the lens so the chip fits the narrow frame instead of filling past its edges
+    const cam = camera as THREE.PerspectiveCamera, fov = size.width < size.height ? Math.min(60, 30 * Math.sqrt(size.height / size.width)) : 30;
+    if (Math.abs(cam.fov - fov) > .1) { cam.fov = fov; cam.updateProjectionMatrix(); }
   });
   return <primitive object={obj} />;
 }

@@ -33,7 +33,7 @@
 }
 
 html { background: var(--stone); overflow-x: clip; }
-body { color: var(--ink); background: transparent; font-family: var(--nf-body); -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+body { color: var(--ink); background: transparent; font-family: var(--nf-body); -webkit-font-smoothing: antialiased; overflow-x: clip; }
 ::selection { background: #5377b6; color: #fff; }
 html.lenis, html.lenis body { height: auto; }
 .lenis.lenis-smooth { scroll-behavior: auto !important; }
@@ -97,3 +97,15 @@ html.lenis, html.lenis body { height: auto; }
   mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 1000' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23000' stop-opacity='0'/%3E%3Cstop offset='.06' stop-color='%23000' stop-opacity='0'/%3E%3Cstop offset='.3' stop-color='%23000' stop-opacity='1'/%3E%3C/linearGradient%3E%3Cfilter id='c' x='-10%25' y='-10%25' width='120%25' height='120%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.004 .012' numOctaves='4' seed='3'/%3E%3CfeDisplacementMap in='SourceGraphic' scale='140' xChannelSelector='R' yChannelSelector='G'/%3E%3CfeGaussianBlur stdDeviation='14'/%3E%3C/filter%3E%3C/defs%3E%3Crect x='-60' y='-60' width='1120' height='1120' fill='url(%23g)' filter='url(%23c)'/%3E%3C/svg%3E");
   -webkit-mask-size: 100% 100%; mask-size: 100% 100%;
 }
+
+/* phones: the desktop rhythm (big section padding, tall gaps) is too airy on a small screen.
+   Unlayered, so it wins over Tailwind's utilities, and only below md where the md: variants don't apply. */
+@media (max-width: 767px) {
+  .py-20 { padding-block: 3.5rem; } .py-24 { padding-block: 4rem; } .py-32 { padding-block: 4.5rem; }
+  .pt-24 { padding-top: 4rem; } .pt-32 { padding-top: 6rem; } .pt-36, .pt-40 { padding-top: 6.5rem; }
+  .pb-24, .pb-28 { padding-bottom: 4rem; } .pb-16 { padding-bottom: 3rem; }
+  .mt-24 { margin-top: 4rem; } .mb-24 { margin-bottom: 3.5rem; } .mt-16 { margin-top: 2.5rem; } .mb-12 { margin-bottom: 2rem; }
+  .gap-16 { gap: 2.5rem; } .gap-y-12 { row-gap: 2.5rem; }
+}
+
+@keyframes menuGlow { 0% { transform: translate(-6%, -4%) rotate(0deg) scale(1); } 100% { transform: translate(6%, 5%) rotate(25deg) scale(1.15); } }

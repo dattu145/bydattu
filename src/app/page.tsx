@@ -10,6 +10,8 @@ import {
 } from '@/components/ui/Shell';
 import DotMorph from '@/components/ui/DotMorph';
 import WorkShowcase from '@/components/ui/WorkShowcase';
+import CapabilityList from '@/components/ui/CapabilityList';
+import ProcessSteps from '@/components/ui/ProcessSteps';
 import ShotStack from '@/components/ui/ShotStack';
 import dynamic from 'next/dynamic';
 import type { CraneState } from '@/components/three/CraneFlight';
@@ -36,9 +38,9 @@ function Note({ progress, at: [a, b], side, top, k, t }: { progress: MotionValue
   const op = useTransform(progress, [a, a + .04, b - .04, b], [0, 1, 1, 0]);
   const y = useTransform(progress, [a, b], [24, -24]);
   return (
-    <motion.div style={{ opacity: op, y, top }} className={`pointer-events-none absolute z-10 max-w-[340px] rounded-2xl border border-black/10 bg-[#f3f1ec]/85 backdrop-blur-md p-6 shadow-[0_10px_40px_-20px_rgba(0,0,0,.25)] ${side === 'l' ? 'left-6 md:left-8' : 'right-6 md:right-8 text-right'}`}>
-      <p className="mono text-[11px] uppercase tracking-[.18em] text-[#5377b6]">{k}</p>
-      <p className="mt-3 text-[20px] md:text-[24px] leading-snug font-[300] text-[#141414]">{t}</p>
+    <motion.div style={{ opacity: op, y, top }} className={`pointer-events-none absolute z-10 max-w-[230px] md:max-w-[340px] rounded-xl md:rounded-2xl border border-black/10 bg-[#f3f1ec]/85 backdrop-blur-md p-4 md:p-6 shadow-[0_10px_40px_-20px_rgba(0,0,0,.25)] ${side === 'l' ? 'left-4 md:left-8' : 'right-4 md:right-8 text-right'}`}>
+      <p className="mono text-[9px] md:text-[11px] uppercase tracking-[.18em] text-[#5377b6]">{k}</p>
+      <p className="mt-2 md:mt-3 text-[15px] md:text-[24px] leading-snug font-[300] text-[#141414]">{t}</p>
     </motion.div>
   );
 }
@@ -51,20 +53,20 @@ function Hero() {
   const crane = useRef<CraneState>({ x: 9, y: 9, vx: 0, vy: 0, on: false });
   // one continuous pinned section: blob + headline first, then the chip builds itself in the same frame
   const depth = useProgressRef(useTransform(progress, [0, .3], [0, 1]));
-  const build = useProgressRef(useTransform(progress, [.22, 1], [0, 1]));
-  const textY = useTransform(progress, [0, .3], ['0vh', '-18vh']);
-  const textOp = useTransform(progress, [0, .16], [1, 0]);
-  const chipOp = useTransform(progress, [.18, .3, .9, 1], [0, 1, 1, 0]);
+  const build = useProgressRef(useTransform(progress, [.1, 1], [0, 1]));
+  const textY = useTransform(progress, [0, .2], ['0vh', '-18vh']);
+  const textOp = useTransform(progress, [0, .1], [1, 0]);
+  const chipOp = useTransform(progress, [.07, .15, .9, 1], [0, 1, 1, 0]);
   return (
     <section ref={ref} className="relative h-[500vh]">
       <div className="sticky top-0 h-screen overflow-hidden">
-                <motion.div style={{ opacity: chipOp, WebkitMaskImage: 'linear-gradient(to bottom,#000 70%,transparent)', maskImage: 'linear-gradient(to bottom,#000 70%,transparent)' }} className="absolute inset-0"><Lazy><ChipBuild progress={build} /></Lazy></motion.div>
+                <motion.div style={{ opacity: chipOp, WebkitMaskImage: 'linear-gradient(to bottom,#000 70%,transparent)', maskImage: 'linear-gradient(to bottom,#000 70%,transparent)' }} className="absolute inset-0"><ChipBuild progress={build} /></motion.div>
         {HERO_VISUAL === 'blob'
           ? <div className="pointer-events-none absolute inset-0 z-[5]"><Lazy><HeroBlob scroll={depth} /></Lazy></div>
-          : <div className="pointer-events-none absolute right-[1vw] top-[14vh] bottom-[16vh] w-full md:w-[40vw] opacity-30 md:opacity-100"><DotMorph scroll={depth} crane={crane} /></div>}
-        {HERO_VISUAL === 'dots' && <div className="pointer-events-none absolute inset-0 z-[6] hidden md:block"><CraneFlight out={crane} scroll={depth} /></div>}
+          : <div className="pointer-events-none absolute left-0 right-0 bottom-[4svh] h-[36svh] md:left-auto md:right-[1vw] md:top-[14vh] md:bottom-[16vh] md:h-auto md:w-[40vw]"><DotMorph scroll={depth} crane={crane} /></div>}
+        {HERO_VISUAL === 'dots' && <div className="pointer-events-none absolute inset-0 z-[6]"><CraneFlight out={crane} scroll={depth} /></div>}
         {NOTES.map((n, i) => <Note key={i} progress={progress} {...n} />)}
-        <div className="relative h-full px-6 md:px-8 flex flex-col justify-between pt-[16vh] pb-8 pointer-events-none">
+        <div className="relative h-full px-6 md:px-8 flex flex-col justify-start md:justify-between gap-8 md:gap-0 pt-[13svh] md:pt-[16vh] pb-8 pointer-events-none">
           <motion.div style={{ y: textY, opacity: textOp }} className="flex justify-between items-start mono text-[11px] uppercase tracking-[.18em] text-black/50">
             <span>Independent studio · Web · Product · AI</span>
             <span className="hidden md:block">{SITE.status.label} — {SITE.status.next}</span>
@@ -73,17 +75,17 @@ function Hero() {
             <motion.h1 style={{ y: textY, opacity: textOp }} className="relative md:-top-[5vh] display text-[11vw] md:text-[6.4vw] leading-[1.08] tracking-[-.03em] text-[#141414]" data-blobmask="text">
               Digital work that<br /><span className="text-[#5377b6] font-[200]">feels inevitable.</span>
             </motion.h1>
-            <motion.div style={{ y: textY, opacity: textOp }} className="mt-8 flex flex-col md:flex-row md:items-end gap-6 md:gap-12">
+            <motion.div style={{ y: textY, opacity: textOp }} className="mt-5 md:mt-8 flex flex-col md:flex-row md:items-end gap-5 md:gap-12">
               <p className="max-w-[440px] text-[15px] md:text-[17px] leading-relaxed text-black/65" data-blobmask="text">
                 Websites, products and AI systems, designed and engineered end to end, for brands that want to be remembered.
               </p>
               <div className="flex gap-3 pointer-events-auto">
-                <Link href="/work" data-blobmask="fill" className="rounded-full bg-[#141414] text-[#f3f1ec] px-6 py-3 text-[15px] hover:bg-[#5377b6] transition-colors">View work →</Link>
-                <Link href="/contact" data-blobmask="stroke" className="rounded-full border border-black/20 text-[#141414] px-6 py-3 text-[15px] hover:border-black/60 transition-colors">Start a project</Link>
+                <Link href="/work" data-blobmask="fill" className="whitespace-nowrap rounded-full bg-[#141414] text-[#f3f1ec] px-5 md:px-6 py-2.5 md:py-3 text-[14px] md:text-[15px] hover:bg-[#5377b6] transition-colors">View work →</Link>
+                <Link href="/contact" data-blobmask="stroke" className="whitespace-nowrap rounded-full border border-black/20 text-[#141414] px-5 md:px-6 py-2.5 md:py-3 text-[14px] md:text-[15px] hover:border-black/60 transition-colors">Start a project</Link>
               </div>
             </motion.div>
           </div>
-          <motion.div style={{ y: textY, opacity: textOp }} className="flex justify-between items-end mono text-[10px] md:text-[11px] uppercase tracking-[.18em] text-black/50">
+          <motion.div style={{ y: textY, opacity: textOp }} className="hidden md:flex justify-between items-end mono text-[10px] md:text-[11px] uppercase tracking-[.18em] text-black/50">
             <span className="hidden md:block">{SERVICES.map(s => s.title).join('  ·  ')}</span>
             <span>Scroll ↓</span>
           </motion.div>
@@ -105,32 +107,9 @@ function Manifesto() {
         <div className="md:col-span-9">
           <ScrollWords className="display text-[9vw] md:text-[4.2vw] !leading-[1.04]"
             text="Not just websites people use. Experiences they feel, remember, and come back to." />
-          <div className="relative mt-14">
-          {/* topographic ink lines drifting behind the cards; the cursor bends them */}
-          <div className="pointer-events-none absolute -inset-x-[8vw] -inset-y-24"><Lazy><ContourField /></Lazy></div>
-          <div className="relative grid md:grid-cols-3 gap-4">
-            {[
-              ['Think', 'Strategy & story', 'Find what makes the brand rare, then build every screen around it.'],
-              ['Craft', 'Design & motion', 'Type, colour, 3D and interaction tuned until they feel inevitable.'],
-              ['Ship', 'Engineering & AI', 'Fast, accessible, measurable builds, with AI where it earns its place.'],
-            ].map(([k, t, d], i) => (
-              <Reveal key={k} delay={i * .08} className="h-full">
-                <div className="group relative h-full overflow-hidden rounded-[22px] border border-black/10 bg-[#f3f1ec]/70 backdrop-blur-md shadow-[0_20px_50px_-30px_rgba(31,49,96,.35)] p-7 transition-colors duration-500 hover:border-[var(--acid)]/40">
-                  <div className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-[var(--acid)] opacity-0 blur-[70px] transition-opacity duration-700 group-hover:opacity-20" />
-                  <div className="flex items-baseline justify-between">
-                    <span className="display text-[56px] text-[var(--acid)]">0{i + 1}</span>
-                    <span className="mono text-[10px] uppercase tracking-[.22em] text-mute">{t}</span>
-                  </div>
-                  <p className="display mt-10 text-[30px]">{k}</p>
-                  <p className="mt-3 text-[15px] leading-relaxed text-black/65">{d}</p>
-                  <span className="mt-8 block h-[2px] w-full origin-left scale-x-[.2] bg-[var(--acid)] transition-transform duration-700 group-hover:scale-x-100" />
-                </div>
-              </Reveal>
-            ))}
-          </div>
-          </div>
         </div>
       </div>
+      <div className="-mx-5 md:-mx-[4vw] mt-16 md:mt-24"><ProcessSteps /></div>
       <div className="grid grid-cols-12 gap-x-4 gap-y-12 md:gap-8 mt-16 mb-24 md:mb-72 items-end">
         {HOME_IMAGES.intro.map((im, i) => (
           <Reveal key={im.slug} className={['col-span-12 md:col-span-4', 'col-span-12 md:col-span-4 md:-mb-24', 'col-span-12 md:col-span-4 md:-mb-48'][i]}>
@@ -198,29 +177,7 @@ function Capabilities() {
         </div>
         <p className="text-mute max-w-sm">Five disciplines, one person. Design, motion, engineering and the AI behind it.</p>
       </div>
-      <div className="relative">
-      <div className="relative grid grid-cols-1 md:grid-cols-6 gap-4">
-        {SERVICES.map((s, i) => (
-          <Reveal key={s.n} delay={(i % 3) * .08} className={i < 2 ? 'md:col-span-3' : 'md:col-span-2'}>
-            <Link href="/services"
-              className={`group relative flex h-full flex-col justify-between overflow-hidden rounded-[28px] border hairline bg-[#f6f4f0] p-7 md:p-9 transition-all duration-500 hover:-translate-y-1 hover:border-[#5377b6]/40 hover:shadow-[0_24px_60px_-30px_rgba(31,49,96,.4)] ${i < 2 ? 'min-h-[340px]' : 'min-h-[320px]'}`}>
-              <span className="pointer-events-none absolute -bottom-[8%] -right-[2%] display font-[200] leading-none text-[#5377b6] opacity-[.08] text-[38vw] md:text-[12vw] transition-opacity duration-500 group-hover:opacity-[.16]">{s.n}</span>
-              <div className="relative flex items-center justify-between">
-                <span className="mono text-xs text-[#5377b6]">{s.n}</span>
-                <span className="w-10 h-10 rounded-full border hairline grid place-items-center -rotate-45 transition-all duration-500 group-hover:rotate-0 group-hover:bg-[#5377b6] group-hover:border-[#5377b6] group-hover:text-white">→</span>
-              </div>
-              <div className="relative mt-16">
-                <h3 className={`display leading-[1.02] ${i < 2 ? 'text-[9vw] md:text-[3.2vw]' : 'text-[8vw] md:text-[2.3vw]'}`}>{s.title}</h3>
-                <p className="mt-4 max-w-md text-[15px] leading-relaxed text-black/65">{s.text}</p>
-                <div className="mt-6 flex flex-wrap gap-2">
-                  {s.tags.map(t => <span key={t} className="rounded-full border border-[#5377b6]/30 text-[#5377b6] px-3.5 py-1 mono text-[10px] uppercase">{t}</span>)}
-                </div>
-              </div>
-            </Link>
-          </Reveal>
-        ))}
-      </div>
-      </div>
+      <div className="-mx-5 md:-mx-[4vw]"><CapabilityList /></div>
     </section>
   );
 }

@@ -8,7 +8,7 @@ import { MODELS, SERVICES } from '@/content/site';
    service: a website, a storefront, a dashboard, an AI chat and a free-form experiment. Hatched blocks are
    "image / visual", outlined ones are UI, thin bars are text. Auto-cycles; the hero index can drive it. */
 
-type B = [number, number, number, number, 'h' | 'o' | 't' | 'c'];
+export type B = [number, number, number, number, 'h' | 'o' | 't' | 'c'];
 const Z: B = [500, 340, 0, 0, 'o'];
 export const LAYOUTS: B[][] = [
   // website: nav, hero visual, headline, sub, button, three cards
