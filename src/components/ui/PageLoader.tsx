@@ -8,7 +8,7 @@ import { useGLTF } from '@react-three/drei';
    Shown on the first page you land on; later client-side navigations reuse the cache. */
 
 const ASSETS: Record<string, string[]> = {
-  '/': ['/models/crane.glb', '/models/chip.glb', '/models/hand-rig2.glb', '/models/macintosh.glb', '/models/bag.glb', ...['room90s', 'eventstand', 'cart', 'fabric', 'shoes', 'gamingpc', 'retropc', 'robot', 'studio', 'spray'].map(n => `/models/sf/${n}.glb`)],
+  '/': ['/images/puppet/brand.png', '/images/puppet/software.png', '/images/puppet/design.png', '/models/crane.glb', '/models/chip.glb', '/models/hand-rig2.glb', '/models/macintosh.glb', '/models/bag.glb', ...['room90s', 'eventstand', 'cart', 'fabric', 'shoes', 'gamingpc', 'retropc', 'robot', 'studio', 'spray'].map(n => `/models/sf/${n}.glb`)],
   '/work': ['/models/cabinet.glb'],
   '/services': [],
   '/about': ['/models/pen.glb'],
@@ -47,11 +47,17 @@ export default function PageLoader() {
       ...urls.map((u, i) => fetchWithProgress(u, (n, t) => { got[i] = n; tot[i] = t; update(); }).catch(() => { got[i] = tot[i]; update(); })),
       document.fonts?.ready, min,
     ]).then(() => {
-      urls.forEach(u => useGLTF.preload(u));   // served from the HTTP cache now, parsed into three's cache
-      target = 100;
+      urls.filter(u => u.endsWith('.glb')).forEach(u => useGLTF.preload(u));   // served from the HTTP cache now, parsed into three's cache
+      target = 96;
       // fetch the home 3D scene code while the loader is still up, so the puppet section has nothing left to download
       if (path === '/') { import('../three/Scenes'); import('../three/ProcessShader'); import('./CapabilityList'); }
       later.forEach((u, i) => setTimeout(() => useGLTF.preload(u), 1500 + i * 400));
+      // home: hold until the hero puppet has actually drawn (capped, so a WebGL failure never traps the loader)
+      const hero = path !== '/' || (window as { __heroReady?: boolean }).__heroReady ? Promise.resolve()
+        : new Promise<void>(r => { addEventListener('hero-ready', () => r(), { once: true }); setTimeout(r, 8000); });
+      return hero;
+    }).then(() => {
+      target = 100;
       setTimeout(() => { if (!alive) return; setDone(true); lenis?.start(); document.documentElement.style.overflow = ''; setTimeout(() => setGone(true), 1100); }, 450);
     });
     return () => { alive = false; cancelAnimationFrame(raf); lenis?.start(); document.documentElement.style.overflow = ''; };

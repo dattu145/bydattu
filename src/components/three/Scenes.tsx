@@ -287,10 +287,16 @@ function Thread({ rope }: { rope: Rope }) {
   return <mesh ref={mesh}><tubeGeometry args={[curve, 56, .013, 6, false]} /><meshStandardMaterial color="#d6d6de" roughness={.35} metalness={.6} /></mesh>;
 }
 
-function Puppet({ lift }: { lift: Ref }) {
+function Puppet({ lift, hero = false }: { lift: Ref; hero?: boolean }) {
   const { pointer } = useThree();
   const handScene = useGLTF('/models/hand-rig2.glb').scene;  // rigged in Blender: Palm + F1..F5 (two bones each), Tip_1..Tip_5
   const mac = useGLTF('/models/macintosh.glb').scene, bag = useGLTF('/models/bag.glb').scene;
+  // hero: tell the page loader the scene is built and has drawn, so the loader lifts onto a finished hand
+  useEffect(() => {
+    if (!hero) return;
+    let n = 0, id = 0; const f = () => { if (++n < 3) id = requestAnimationFrame(f); else { (window as { __heroReady?: boolean }).__heroReady = true; dispatchEvent(new Event('hero-ready')); } };
+    id = requestAnimationFrame(f); return () => cancelAnimationFrame(id);
+  }, [hero]);
   const hand = useMemo(() => {
     const g = fitted(handScene, 4.0);
     const thread = new THREE.MeshStandardMaterial({ color: '#d6d6de', roughness: .35, metalness: .6 });
@@ -352,12 +358,18 @@ function Puppet({ lift }: { lift: Ref }) {
     });
     // pointer is clamped to the canvas, so leaving the section never drags the hand off-screen
     const px = THREE.MathUtils.clamp(pointer.x, -1, 1), py = THREE.MathUtils.clamp(pointer.y, -1, 1);
-    const mob = size.width < 768;
+    const mob = size.width < 768 || (hero && size.width / size.height < .9);   // portrait tablets frame like phones in the hero
     // phones: pull the camera back so the whole rig fits the narrow frame
-    const camZ = mob ? 9 / THREE.MathUtils.clamp((size.width / size.height) * 1.25, .5, 1) : 10.5;
-    if (Math.abs(s.camera.position.z - camZ) > .01) { s.camera.position.z = camZ; s.camera.position.y = mob ? 2.3 : .6; }
-    pos.x = THREE.MathUtils.damp(pos.x, (mob ? 0 : .8) + px * (mob ? .5 : 1.1), 4, dt);
-    pos.y = THREE.MathUtils.damp(pos.y, 2.75 + py * .2 + lift.current * .7, 4, dt);
+    // hero: one short screen, so pull back to fit the whole rig and keep it right of the headline
+    const tab = hero && mob && size.width >= 768;   // portrait tablet: the copy runs further down, so the rig sits smaller and lower
+    const camZ = hero ? (tab ? 27 : mob ? 13 / THREE.MathUtils.clamp((size.width / size.height) * 1.25, .5, 1) : 11)
+      : mob ? 9 / THREE.MathUtils.clamp((size.width / size.height) * 1.25, .5, 1) : 10.5;
+    if (Math.abs(s.camera.position.z - camZ) > .01) { s.camera.position.z = camZ; s.camera.position.y = hero ? (tab ? 0 : mob ? 5.9 : .9) : mob ? 2.3 : .6; }
+    const tx = (mob ? (tab ? 4.4 : hero ? .4 : 0) : hero ? 3.1 : .8) + px * (mob ? .5 : 1.1), ty = 2.75 + py * .2 + lift.current * .7;
+    // first frame: start in place, so the hand never sweeps in and tangles the strings
+    if (!settled.current) { pos.set(tx, ty, pos.z); lastX.current = tx; }
+    pos.x = THREE.MathUtils.damp(pos.x, tx, 4, dt);
+    pos.y = THREE.MathUtils.damp(pos.y, ty, 4, dt);
     const vx = (pos.x - lastX.current) / dt; lastX.current = pos.x;
     const h = handRef.current;
     h.position.copy(pos);
@@ -398,7 +410,7 @@ function Puppet({ lift }: { lift: Ref }) {
   );
 }
 
-export function PuppetScene() {
+export function PuppetScene({ hero = false }: { hero?: boolean }) {
   const lift = useRef(0);
   const wrap = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -410,9 +422,9 @@ export function PuppetScene() {
   }, []);
   return (
     <div ref={wrap} className="absolute inset-0">
-      <Canvas dpr={[1, 1.75]} camera={{ position: [0, .6, 10.5], fov: 38 }} gl={{ alpha: true, antialias: true }}
+      <Canvas dpr={[1, 2]} phoneDpr={hero ? 2 : 1.6} camera={{ position: [0, .6, 10.5], fov: 38 }} gl={{ alpha: true, antialias: true }}
         eventSource={typeof document !== 'undefined' ? document.body : undefined}>
-        <Suspense fallback={null}><Puppet lift={lift} /></Suspense>
+        <Suspense fallback={null}><Puppet lift={lift} hero={hero} /></Suspense>
         {/* studio-style reflections built on the spot from a few light panels: the old preset downloaded an HDR
             from a CDN on arrival, and the whole puppet waited on it */}
         <Environment resolution={64}>

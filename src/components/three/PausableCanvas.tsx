@@ -25,14 +25,14 @@ class GLBoundary extends Component<{ children: ReactNode }, { failed: boolean }>
   render() { return this.state.failed ? null : this.props.children; }
 }
 
-export function Canvas({ children, ...props }: ComponentProps<typeof R3FCanvas>) {
+export function Canvas({ children, phoneDpr = 1.6, ...props }: ComponentProps<typeof R3FCanvas> & { phoneDpr?: number }) {
   const visible = useContext(SceneVisible);
   const ok = useWebGL();
   if (!ok) return null;   // no WebGL: the section keeps its layout, just without the 3D layer
   // phones: scenes cap at 1.6x pixels without MSAA (1x looked blurry). Phone screens are 2-3x dense, so the default
   // settings meant 4-9x the pixel work; this is the single biggest win for smooth scrolling on mobile
   if (PHONE) {
-    props = { ...props, dpr: [1, 1.6] };
+    props = { ...props, dpr: [1, phoneDpr] };
     if (props.gl && typeof props.gl === 'object' && !('domElement' in props.gl)) props.gl = { ...props.gl, antialias: false, powerPreference: 'high-performance' };
     else if (!props.gl) props.gl = { antialias: false, alpha: true };
   }

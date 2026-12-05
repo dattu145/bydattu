@@ -45,8 +45,9 @@ function Note({ progress, at: [a, b], side, top, k, t }: { progress: MotionValue
   );
 }
 
-/** home hero visual: 'dots' = morphing dot cluster (DotMorph.tsx), 'blob' = the WebGL blob. Flip to revert. */
-const HERO_VISUAL: 'dots' | 'blob' = 'dots';
+/** home hero visual: 'puppet' = the string-puppet hand (moved up from the closing section),
+    'dots' = morphing dot cluster (DotMorph.tsx), 'blob' = the WebGL blob. Flip to revert. */
+const HERO_VISUAL: 'puppet' | 'dots' | 'blob' = 'puppet';
 
 function Hero() {
   const { ref, progress } = usePin('pin');
@@ -57,16 +58,18 @@ function Hero() {
   const textY = useTransform(progress, [0, .2], ['0vh', '-18vh']);
   const textOp = useTransform(progress, [0, .1], [1, 0]);
   const chipOp = useTransform(progress, [.07, .15, .9, 1], [0, 1, 1, 0]);
+  const puppetOp = useTransform(progress, [0, .1], [1, 0]);
+  const puppetY = useTransform(progress, [0, .12], ['0vh', '-25vh']);
   return (
     <section ref={ref} className="relative h-[500vh]">
       <div className="sticky top-0 h-screen overflow-hidden">
                 <motion.div style={{ opacity: chipOp, WebkitMaskImage: 'linear-gradient(to bottom,#000 70%,transparent)', maskImage: 'linear-gradient(to bottom,#000 70%,transparent)' }} className="absolute inset-0"><ChipBuild progress={build} /></motion.div>
-        {HERO_VISUAL === 'blob'
-          ? <div className="pointer-events-none absolute inset-0 z-[5]"><Lazy><HeroBlob scroll={depth} /></Lazy></div>
-          : <div className="pointer-events-none absolute left-0 right-0 bottom-[4svh] h-[36svh] md:left-auto md:right-[1vw] md:top-[14vh] md:bottom-[16vh] md:h-auto md:w-[40vw]"><DotMorph scroll={depth} crane={crane} /></div>}
+        {HERO_VISUAL === 'puppet' && <motion.div style={{ opacity: puppetOp, y: puppetY }} className="absolute inset-0 z-[5] puppet-fade"><Lazy className="absolute inset-0" margin="3000% 0px"><PuppetScene hero /></Lazy></motion.div>}
+        {HERO_VISUAL === 'blob' && <div className="pointer-events-none absolute inset-0 z-[5]"><Lazy><HeroBlob scroll={depth} /></Lazy></div>}
+        {HERO_VISUAL === 'dots' && <div className="pointer-events-none absolute left-0 right-0 bottom-[4svh] h-[36svh] md:left-auto md:right-[1vw] md:top-[14vh] md:bottom-[16vh] md:h-auto md:w-[40vw]"><DotMorph scroll={depth} crane={crane} /></div>}
         {HERO_VISUAL === 'dots' && <div className="pointer-events-none absolute inset-0 z-[6]"><CraneFlight out={crane} scroll={depth} /></div>}
         {NOTES.map((n, i) => <Note key={i} progress={progress} {...n} />)}
-        <div className="relative h-full px-6 md:px-8 flex flex-col justify-start md:justify-between gap-8 md:gap-0 pt-[13svh] md:pt-[16vh] pb-8 pointer-events-none">
+        <div className="relative z-[10] h-full px-6 md:px-8 flex flex-col justify-start md:justify-between gap-8 md:gap-0 pt-[13svh] md:pt-[16vh] pb-8 pointer-events-none">
           <motion.div style={{ y: textY, opacity: textOp }} className="flex justify-between items-start mono text-[11px] uppercase tracking-[.18em] text-black/50">
             <span>Independent studio · Web · Product · AI</span>
             <span className="hidden md:block">{SITE.status.label} — {SITE.status.next}</span>
@@ -87,7 +90,7 @@ function Hero() {
           </div>
           <motion.div style={{ y: textY, opacity: textOp }} className="hidden md:flex justify-between items-end mono text-[10px] md:text-[11px] uppercase tracking-[.18em] text-black/50">
             <span className="hidden md:block">{SERVICES.map(s => s.title).join('  ·  ')}</span>
-            <span>Scroll ↓</span>
+            <span>{HERO_VISUAL === 'puppet' ? 'Move to steer · hold to lift · Scroll ↓' : 'Scroll ↓'}</span>
           </motion.div>
         </div>
       </div>
@@ -241,34 +244,20 @@ function Statement() {
   );
 }
 
-/* 8 ─ PUPPETEER */
-function Puppeteer() {
+/* 8 ─ CLOSING: the dot cluster (moved down from the hero) + the final CTA */
+function Closing() {
+  const crane = useRef<CraneState>({ x: 9, y: 9, vx: 0, vy: 0, on: false });
   return (
-    <section className="relative h-[115vh] md:h-[170vh] overflow-hidden">
-      {/* the scene fades in under a cloudy, uneven top edge so there is no hard section line */}
-      {/* copy that sits BEHIND the 3D scene: the hanging models can drift over it and hide it */}
-      <div className="pointer-events-none absolute inset-0 z-0 hidden md:block px-[4vw]">
-        <p className="absolute right-[4vw] top-32 text-mute max-w-[16rem] text-right">You stay in control of every decision. I build what hangs on the other end.</p>
-        <div className="absolute left-[4vw] top-[46%] max-w-[15rem]">
-          <p className="mono text-[11px] uppercase tracking-[.18em] text-[#5377b6]">On the strings</p>
-          <ul className="mt-4 space-y-2 text-[15px] text-black/60">
-            {['Websites', 'Commerce', 'Brand & Marketing', 'Software & AI', 'Design'].map(t => <li key={t} className="border-b hairline pb-2">{t}</li>)}
-          </ul>
+    <section className="relative min-h-[100svh] md:h-[110vh] overflow-hidden">
+      <div className="pointer-events-none absolute left-0 right-0 bottom-[14svh] h-[42svh] md:left-auto md:right-[4vw] md:top-[12vh] md:bottom-[12vh] md:h-auto md:w-[42vw]"><DotMorph crane={crane} /></div>
+      <div className="pointer-events-none absolute inset-0 z-[6]"><CraneFlight out={crane} /></div>
+      <div className="relative z-[7] min-h-[100svh] md:h-full flex flex-col justify-between px-5 md:px-[4vw] pt-28 md:pt-32 pb-10 md:pb-12 pointer-events-none">
+        <div>
+          <SectionLabel n="07">Next · one studio, every string</SectionLabel>
+          <Rise as="h2" lines={['Let’s build', <span key="s" className="serif">what’s next.</span>]} className="display text-[11vw] md:text-[5.4vw] mt-6" />
+          <p className="mt-6 max-w-[22rem] text-[15px] leading-relaxed text-black/60">You stay in control of every decision. I build what hangs on the other end.</p>
         </div>
-        <div className="absolute right-[4vw] top-[52%] max-w-[15rem] text-right">
-          <p className="mono text-[11px] uppercase tracking-[.18em] text-[#5377b6]">How it works</p>
-          <p className="mt-4 text-[15px] leading-relaxed text-black/60">Every string is one discipline. Pull one and the others move with it, which is why they are built by the same hands.</p>
-        </div>
-      </div>
-      <Lazy className="absolute inset-0 z-[1] puppet-fade" margin="3000% 0px"><PuppetScene /></Lazy>
-      <div className="relative z-[2] h-full flex flex-col justify-between px-5 md:px-[4vw] pt-32 pb-12 pointer-events-none">
-        <div className="flex justify-between items-start gap-8">
-          <div>
-            <SectionLabel n="07">Control · move to steer, hold click to lift</SectionLabel>
-            <Rise as="h2" lines={['You pull', <span key="s" className="serif">the strings.</span>]} className="display text-[11vw] md:text-[5.4vw] mt-6" />
-          </div>
-        </div>
-        <div className="flex justify-end">
+        <div className="flex justify-start md:justify-end">
           <Link href="/contact" className="pointer-events-auto inline-flex rounded-full bg-[#141414] text-[#f3f1ec] px-9 py-4 font-medium hover:scale-105 transition">Start a project →</Link>
         </div>
       </div>
@@ -293,7 +282,7 @@ export default function Home() {
       <Capabilities />
       <Numbers />
       <Statement />
-      <Puppeteer />
+      <Closing />
     </>
   );
 }
