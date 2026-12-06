@@ -17,14 +17,12 @@ type Lead = { id: string; created_at: string; name: string; email: string; phone
 
 export default async function Studio() {
   await requireAdmin();
-  const [{ data: projects }, { data: clients }, { data: items }, { data: leads }, { data: unread }] = await Promise.all([
+  const [{ data: projects }, { data: clients }, { data: items }, { data: leads }, { data: unread }, { data: chat }, { data: reqs }] = await Promise.all([
     db().from('projects').select('*').order('created_at', { ascending: false }).returns<Project[]>(),
     db().from('clients').select('*').returns<Client[]>(),
     db().from('items').select('id,project_id,status').returns<Pick<Item, 'id' | 'project_id' | 'status'>[]>(),
     db().from('leads').select('*').neq('status', 'archived').order('created_at', { ascending: false }).limit(50).returns<Lead[]>(),
     db().from('comments').select('item_id').eq('author', 'client').eq('seen', false),
-  ]);
-  const [{ data: chat }, { data: reqs }] = await Promise.all([
     db().from('messages').select('project_id').eq('author', 'client').eq('seen', false),
     db().from('requests').select('project_id').eq('status', 'submitted'),
   ]);

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
 import { browserClient } from '@/lib/supabase/browser';
+import { scheduleRefresh } from '@/lib/refresh';
 
 /** soft two-note chime, made in the browser (no audio file) */
 function chime() {
@@ -46,7 +47,7 @@ export default function Bell({ items, unread, onRead, onPick, topic, onReply }: 
   useEffect(() => {
     if (!topic) return;
     const sb = browserClient();
-    const ch = sb.channel(topic).on('broadcast', { event: 'refresh' }, () => router.refresh()).subscribe();
+    const ch = sb.channel(topic).on('broadcast', { event: 'refresh' }, () => scheduleRefresh(() => router.refresh())).subscribe();
     return () => { sb.removeChannel(ch); };
   }, [topic, router]);
 

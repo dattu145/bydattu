@@ -264,11 +264,15 @@ export async function adminComment(fd: FormData) {
   back(projectId);
 }
 
-export async function markSeen(projectId: string) {
+export async function markSeen(projectId: string, what = { chat: true, comments: true }) {
   await requireAdmin();
-  const { data: items } = await db().from('items').select('id').eq('project_id', projectId);
-  if (items?.length) await db().from('comments').update({ seen: true }).eq('author', 'client').eq('seen', false).in('item_id', items.map(i => i.id));
-  await db().from('messages').update({ seen: true }).eq('project_id', projectId).eq('author', 'client').eq('seen', false);
+  const { data: items } = what.comments ? await db().from('items').select('id').eq('project_id', projectId) : { data: null };
+  await Promise.all([
+    items?.length ? db().from('comments').update({ seen: true }).eq('author', 'client').eq('seen', false).in('item_id', items.map(i => i.id)) : null,
+    what.chat ? db().from('messages').update({ seen: true }).eq('project_id', projectId).eq('author', 'client').eq('seen', false) : null,
+  ]);
+  // the client's "Seen" tick updates live
+  if (what.chat) void ping(projectId);
 }
 
 /** add days to the support window (also reopens an expired link) */

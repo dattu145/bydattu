@@ -6,6 +6,7 @@ import FileList from './FileList';
 import { loadProject, signDownloads, signAll, money, stamp, day, daysLeft, linkOpen, previewHref, type Comment, type Item, type Activity } from '@/lib/portal';
 import Live from '@/components/ui/Live';
 import StudioChat from './StudioChat';
+import ViewTabs from './ViewTabs';
 import { Summary } from '@/app/p/[token]/BriefWizard';
 import { siteUrl } from '@/lib/brevo';
 import Header from '../../Header';
@@ -68,7 +69,9 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
   const dl = await signDownloads(requests.flatMap(r => r.attachments));
   const qrUrl = p.pay_qr ? (await signAll([p.pay_qr]))[p.pay_qr] : null;
   const unreadChat = messages.filter(m => m.author === 'client' && !m.seen).length;
-  await A.markSeen(p.id); // badges above were computed from the pre-read state
+  // badges above were computed from the pre-read state; write only when something is actually unread
+  const unseenComments = comments.some(x => x.author === 'client' && !x.seen);
+  if (unreadChat || unseenComments) await A.markSeen(p.id, { chat: unreadChat > 0, comments: unseenComments });
   const link = `${siteUrl()}/p/${p.token}`;
   const pending = items.filter(i => i.status === 'review' && !i.client_notified_at).length;
   const balance = Number(p.total_amount) - Number(p.advance_paid);
@@ -107,25 +110,17 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
           </div>
         </Card>
 
-        <nav className="mb-8 flex gap-1 border-b border-[#d9d4c9]">
-          {([['work', 'Project'], ['chat', 'Chat']] as const).map(([v, name]) => (
-            <Link key={v} href={`/studio/project/${p.id}${v === 'chat' ? '?view=chat' : ''}`} scroll={false}
-              className={`-mb-px flex items-center gap-2 border-b-2 px-4 py-2.5 text-[15px] ${(v === 'chat') === chatView ? 'border-[#141414] font-medium' : 'border-transparent text-[#6b6b6b] hover:text-[#141414]'}`}>
-              {name}{v === 'chat' && unreadChat > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-[#e5322d] px-1 text-[11px] text-white">{unreadChat}</span>}
-            </Link>
-          ))}
-        </nav>
 
-        {chatView ? (
+        <ViewTabs initial={chatView ? 'chat' : 'work'} unread={unreadChat} chat={
             <div id="chat" className="mx-auto max-w-[820px]">
                             <StudioChat projectId={p.id} client={c.name.split(' ')[0]} options={[
                 ...items.map(i => ({ ref: `item:${i.id}`, label: i.title, kind: i.kind === 'feature' ? 'Feature' : 'Page' })),
                 ...requests.map(r => ({ ref: `req:${r.id}`, label: r.title, kind: 'Needed' })),
                 ...((p.hidden_tabs || []).includes('brief') ? [] : [{ ref: 'brief', label: 'Brief', kind: 'Brief' }]),
               ]} messages={messages.map(m => ({ id: m.id, author: m.author, body: m.body, date: day(m.created_at), reply: m.reply_to,
-                refs: (m.refs || []).map(r => r.startsWith('item:') ? { href: `?view=work#item-${r.slice(5)}`, label: items.find(i => i.id === r.slice(5))?.title } : r.startsWith('req:') ? { href: '?view=work#requests', label: requests.find(x => x.id === r.slice(4))?.title } : { href: '?view=work#brief', label: 'Brief' }).filter((x): x is { href: string; label: string } => !!x.label), seen: m.seen, files: m.attachments.map(a => ({ path: a, url: urls[a] })).filter(f => f.url) }))} />
+                refs: (m.refs || []).map(r => r.startsWith('item:') ? { href: `#item-${r.slice(5)}`, label: items.find(i => i.id === r.slice(5))?.title } : r.startsWith('req:') ? { href: '#requests', label: requests.find(x => x.id === r.slice(4))?.title } : { href: '#brief', label: 'Brief' }).filter((x): x is { href: string; label: string } => !!x.label), seen: m.seen, files: m.attachments.map(a => ({ path: a, url: urls[a] })).filter(f => f.url) }))} />
             </div>
-        ) : (
+        } work={
         <div className="grid gap-10 lg:grid-cols-[1fr_360px]">
           {/* pages & features */}
           <section>
@@ -296,7 +291,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
             <form action={A.deleteProject.bind(null, p.id)} className="text-center"><Submit className="font-mono text-[10px] uppercase tracking-[.14em] text-[#bbb] hover:text-[#e5322d]" confirm="Delete this project, all its pages, comments and images permanently? This cannot be undone.">Delete project permanently</Submit></form>
           </aside>
         </div>
-        )}
+        } />
       </div>
     </div>
   );

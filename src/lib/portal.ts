@@ -38,11 +38,26 @@ export async function uploadImages(projectId: string, files: File[]) {
 }
 
 /** short-lived signed URLs for a set of storage paths */
+/* Signed URLs are cached per server instance: the same file keeps the same URL across refreshes,
+   so the browser can cache images/videos instead of downloading them again on every realtime update.
+   Links are signed for 2 h and reused for up to 90 min, so a page never holds a link about to expire. */
+const SIGN_TTL = 2 * 60 * 60, REUSE_MS = 90 * 60 * 1000;
+const signCache = new Map<string, { url: string; at: number }>();
+const cached = (key: string) => { const c = signCache.get(key); return c && Date.now() - c.at < REUSE_MS ? c.url : null; };
+const remember = (key: string, url: string) => {
+  if (signCache.size > 5000) for (const [k, v] of signCache) if (Date.now() - v.at >= REUSE_MS) signCache.delete(k);
+  signCache.set(key, { url, at: Date.now() });
+};
+
 export async function signAll(paths: string[]) {
   const uniq = [...new Set(paths.filter(Boolean))];
-  if (!uniq.length) return {} as Record<string, string>;
-  const { data } = await db().storage.from('portal').createSignedUrls(uniq, 60 * 60);
-  return Object.fromEntries((data || []).filter(d => d.signedUrl).map(d => [d.path!, d.signedUrl])) as Record<string, string>;
+  const out: Record<string, string> = {};
+  const missing = uniq.filter(p => { const u = cached('v:' + p); if (u) out[p] = u; return !u; });
+  if (missing.length) {
+    const { data } = await db().storage.from('portal').createSignedUrls(missing, SIGN_TTL);
+    for (const d of data || []) if (d.signedUrl && d.path) { out[d.path] = d.signedUrl; remember('v:' + d.path, d.signedUrl); }
+  }
+  return out;
 }
 
 /** the client link works while enabled and, once the site is live, until the support window ends */
@@ -104,8 +119,10 @@ export async function signDownloads(paths: string[]) {
   const uniq = [...new Set(paths.filter(Boolean))];
   const out: Record<string, string> = {};
   await Promise.all(uniq.map(async p => {
-    const { data } = await db().storage.from('portal').createSignedUrl(p, 60 * 60, { download: decodeURIComponent(p.split('/').pop() || 'file') });
-    if (data?.signedUrl) out[p] = data.signedUrl;
+    const hit = cached('d:' + p);
+    if (hit) { out[p] = hit; return; }
+    const { data } = await db().storage.from('portal').createSignedUrl(p, SIGN_TTL, { download: decodeURIComponent(p.split('/').pop() || 'file') });
+    if (data?.signedUrl) { out[p] = data.signedUrl; remember('d:' + p, data.signedUrl); }
   }));
   return out;
 }
