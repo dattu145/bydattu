@@ -1,10 +1,15 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { requireAdmin } from '@/lib/supabase/server';
-import { loadProject, money, type Comment, type Item } from '@/lib/portal';
+import MediaManager from './MediaManager';
+import FileList from './FileList';
+import { loadProject, signDownloads, signAll, money, stamp, day, daysLeft, linkOpen, previewHref, type Comment, type Item, type Activity } from '@/lib/portal';
+import Live from '@/components/ui/Live';
+import StudioChat from './StudioChat';
+import { Summary } from '@/app/p/[token]/BriefWizard';
 import { siteUrl } from '@/lib/brevo';
 import Header from '../../Header';
-import { Card, Eyebrow, Pill, ago, btn, btnGhost, input, label } from '../../ui';
+import { Att, Card, Eyebrow, Pill, ago, btn, btnGhost, input, label } from '../../ui';
 import { Submit, CopyLink } from '../../client-bits';
 import * as A from '../../actions';
 
@@ -20,15 +25,15 @@ function Thread({ item, comments, urls, projectId }: { item: Item; comments: Com
         <div key={c.id} className={`mb-3 max-w-[90%] ${c.author === 'admin' ? 'ml-auto text-right' : ''}`}>
           <div className={`inline-block px-4 py-2.5 text-left text-[14px] leading-relaxed ${c.author === 'admin' ? 'bg-[#141414] text-white' : 'bg-[#eef2f9]'}`}>
             {c.body && <p className="whitespace-pre-wrap">{c.body}</p>}
-            {c.attachments.length > 0 && <div className="mt-2 flex flex-wrap gap-2">{c.attachments.map(a => urls[a] && <a key={a} href={urls[a]} target="_blank" rel="noreferrer">{/* eslint-disable-next-line @next/next/no-img-element */}<img src={urls[a]} alt="" className="h-20 w-20 object-cover" /></a>)}</div>}
+            {c.attachments.length > 0 && <div className="mt-2 flex flex-wrap gap-2">{c.attachments.map(a => <Att key={a} path={a} url={urls[a]} />)}</div>}
           </div>
-          <p className="mt-1 font-mono text-[10px] text-[#999]">{c.author === 'admin' ? 'You' : 'Client'} · {ago(c.created_at)}{c.author === 'client' && !c.seen && <span className="text-[#e5322d]"> · new</span>}</p>
+          <p className="mt-1 font-mono text-[10px] text-[#999]">{c.author === 'admin' ? 'You' : 'Client'} · {stamp(c.created_at)}{c.author === 'client' && !c.seen && <span className="text-[#e5322d]"> · new</span>}</p>
         </div>
       ))}
       <form action={A.adminComment} className="flex flex-wrap items-end gap-2">
         <input type="hidden" name="item_id" value={item.id} /><input type="hidden" name="project_id" value={projectId} />
         <textarea name="body" rows={1} placeholder="Reply…" className={`${input} min-w-0 flex-1 resize-y text-[14px]`} />
-        <label className="cursor-pointer px-2 py-2.5 text-[18px]" title="Attach images">📎<input type="file" name="files" accept="image/*" multiple className="hidden" /></label>
+        <label className="cursor-pointer px-2 py-2.5 text-[18px]" title="Attach images">📎<input type="file" name="files" accept="image/*,application/pdf" multiple className="hidden" /></label>
         <Submit className={btn} pending="Sending…">Send</Submit>
       </form>
     </div>
@@ -46,8 +51,8 @@ function ItemForm({ projectId, item }: { projectId: string; item?: Item }) {
           <option value="planned">Planned</option><option value="building">Building</option><option value="review">In review</option><option value="changes">Changes requested</option><option value="approved">Approved</option></select></div>
       </div>
       <div className="col-span-2"><label className={label}>What&apos;s in it</label><textarea name="description" rows={3} defaultValue={item?.description || ''} className={input} /></div>
-      <div className="col-span-2 md:col-span-1"><label className={label}>Preview link</label><input name="preview_url" defaultValue={item?.preview_url || ''} placeholder="https://…/about" className={input} /></div>
-      <div className="col-span-2 md:col-span-1"><label className={label}>Screenshot</label><input type="file" name="image" accept="image/*" className={`${input} py-2 text-[13px]`} /></div>
+      <div className="col-span-2 md:col-span-1"><label className={label}>Target date</label><input type="date" name="due_date" defaultValue={item?.due_date || ''} className={input} /></div>
+      <div className="col-span-2 md:col-span-1"><label className={label}>Preview link</label><input name="preview_url" defaultValue={item?.preview_url || ''} placeholder="/about  (added to the staging URL)" className={input} /></div>
       <div className="col-span-2"><Submit className={btn}>{item ? 'Save' : 'Add'}</Submit></div>
     </form>
   );
@@ -56,9 +61,12 @@ function ItemForm({ projectId, item }: { projectId: string; item?: Item }) {
 export default async function ProjectPage({ params }: { params: Promise<{ id: string }> }) {
   await requireAdmin();
   const { id } = await params;
-  const data = await loadProject({ id });
+  const data = await loadProject({ id }, true);
   if (!data) notFound();
-  const { project: p, client: c, items, updates, comments, urls } = data;
+  const { project: p, client: c, items, updates, comments, urls, messages, requests, activity } = data;
+  const dl = await signDownloads(requests.flatMap(r => r.attachments));
+  const qrUrl = p.pay_qr ? (await signAll([p.pay_qr]))[p.pay_qr] : null;
+  const unreadChat = messages.filter(m => m.author === 'client' && !m.seen).length;
   await A.markSeen(p.id); // badges above were computed from the pre-read state
   const link = `${siteUrl()}/p/${p.token}`;
   const pending = items.filter(i => i.status === 'review' && !i.client_notified_at).length;
@@ -75,10 +83,21 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
             <Eyebrow>{c.name}{c.company ? ` · ${c.company}` : ''}</Eyebrow>
             <h1 className="text-[34px] font-medium leading-[1.05] tracking-[-.04em] md:text-[48px]">{p.name}</h1>
           </div>
-          <Pill s={p.status} />
+          <div className="flex flex-col items-end gap-2"><Live topic={`p-${p.id}`} /><Pill s={p.status} />
+            <span className="font-mono text-[11px] text-[#6b6b6b]">{p.client_last_seen ? `Client last opened ${stamp(p.client_last_seen)}` : 'Client hasn’t opened the link yet'}</span></div>
         </div>
 
+
         <Card className="mb-10 p-5">
+          <div className="mb-4 flex flex-wrap items-center gap-2 border-b border-[#eeebe4] pb-4">
+            <span className={`${label} !mb-0 mr-1`}>Client sees</span>
+            <span className="rounded-full bg-[#141414] px-3 py-1.5 text-[13px] text-white">Overview</span>
+            {(['brief', 'pages', 'chat'] as const).map(t => {
+              const on = !(p.hidden_tabs || []).includes(t);
+              return <form key={t} action={A.toggleTab.bind(null, p.id, t, on)}><Submit pending="…" className={`rounded-full border-[1.5px] px-3 py-1.5 text-[13px] capitalize transition ${on ? 'border-[#141414] bg-[#141414] text-white' : 'border-dashed border-[#bdb7ab] text-[#999] line-through'}`}>{t}</Submit></form>;
+            })}
+            <span className="text-[12px] text-[#999]">tap to show / hide</span>
+          </div>
           <p className={label}>Client link {p.token_active ? '' : '(disabled)'}</p>
           <div className={p.token_active ? '' : 'opacity-40'}><CopyLink url={link} phone={c.phone} name={c.name} /></div>
           <div className="mt-3 flex flex-wrap gap-4">
@@ -90,6 +109,18 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
         <div className="grid gap-10 lg:grid-cols-[1fr_360px]">
           {/* pages & features */}
           <section>
+            <details id="brief" className="mb-10 scroll-mt-24 border border-[#d9d4c9] bg-white" open={p.brief_status === 'submitted' || p.brief_status === 'call'}>
+              <summary className="flex cursor-pointer list-none flex-wrap items-center gap-3 p-5">
+                <span className="text-[20px] font-medium tracking-[-.02em]">Brief</span>
+                <span className={`rounded-full px-2.5 py-1 font-mono text-[10px] uppercase tracking-[.14em] ${p.brief_status === 'submitted' ? 'bg-[#141414] text-white' : p.brief_status === 'call' ? 'bg-[#e5322d] text-white' : 'bg-[#e9e6df] text-[#555]'}`}>
+                  {{ todo: 'Not started', draft: 'In progress', submitted: 'Received', call: 'Wants a call' }[p.brief_status]}</span>
+                {p.brief_at && <span className="font-mono text-[10px] text-[#999]">{stamp(p.brief_at)}</span>}
+                {p.brief_status === 'call' && c.phone && <a href={`tel:${c.phone}`} className="ml-auto text-[14px] text-[#5377b6]">Call {c.phone}</a>}
+              </summary>
+              <div className="border-t border-[#eeebe4]">
+                <Summary data={p.brief || {}} files={(Array.isArray(p.brief?.files) ? (p.brief.files as string[]) : []).map(f => ({ path: f, url: urls[f] })).filter(f => f.url)} />
+              </div>
+            </details>
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
               <h2 className="text-[24px] font-medium tracking-[-.03em]">Pages & features <span className="font-mono text-[12px] tracking-normal text-[#6b6b6b]">{approved}/{items.length} approved</span></h2>
               <form action={A.notifyClient.bind(null, p.id)}>
@@ -101,14 +132,18 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
                 const th = comments.filter(x => x.item_id === i.id);
                 const fresh = th.filter(x => x.author === 'client' && !x.seen).length;
                 return (
-                  <div key={i.id} className="border border-[#d9d4c9] bg-white p-5">
+                  <div key={i.id} id={`item-${i.id}`} className="scroll-mt-24 border border-[#d9d4c9] bg-white p-5 target:ring-[3px] target:ring-[#5377b6]">
                     <div className="flex gap-4">
-                      {i.image_path && urls[i.image_path] && <a href={urls[i.image_path]} target="_blank" rel="noreferrer" className="shrink-0">{/* eslint-disable-next-line @next/next/no-img-element */}<img src={urls[i.image_path]} alt="" className="h-20 w-28 border border-[#eeebe4] object-cover object-top" /></a>}
+                      
                       <div className="min-w-0 flex-1">
-                        <div className="mb-1 flex flex-wrap items-center gap-2"><Pill s={i.status} /><span className="font-mono text-[10px] uppercase tracking-[.16em] text-[#999]">{i.kind}</span>{fresh > 0 && <span className="font-mono text-[10px] uppercase tracking-[.14em] text-[#e5322d]">● {fresh} new</span>}{i.status === 'review' && (i.client_notified_at ? <span className="font-mono text-[10px] text-[#999]">notified {ago(i.client_notified_at)}</span> : <span className="font-mono text-[10px] text-[#5377b6]">not notified yet</span>)}</div>
+                        <div className="mb-1 flex flex-wrap items-center gap-2"><Pill s={i.status} /><span className="font-mono text-[10px] uppercase tracking-[.16em] text-[#999]">{i.kind}</span>{fresh > 0 && <span className="font-mono text-[10px] uppercase tracking-[.14em] text-[#e5322d]">● {fresh} new</span>}{i.status === 'review' && (i.client_notified_at ? <span className="font-mono text-[10px] text-[#999]">emailed {stamp(i.client_notified_at)}</span> : <span className="font-mono text-[10px] text-[#5377b6]">not emailed yet</span>)}
+                          {i.status === 'approved' && i.decided_at && <span className="font-mono text-[10px] text-[#2f7d3f]">✓ approved {stamp(i.decided_at)}</span>}
+                          {i.status === 'changes' && i.decided_at && <span className="font-mono text-[10px] text-[#e5322d]">changes asked {stamp(i.decided_at)}</span>}
+                          {i.due_date && i.status !== 'approved' && <span className="font-mono text-[10px] text-[#999]">target {i.due_date}</span>}</div>
                         <p className="text-[18px] font-medium tracking-[-.02em]">{i.title}</p>
                         {i.description && <p className="mt-1 whitespace-pre-wrap text-[14px] text-[#555]">{i.description}</p>}
-                        {i.preview_url && <a href={i.preview_url} target="_blank" rel="noreferrer" className="mt-1 inline-block text-[13px] text-[#5377b6]">{i.preview_url.replace(/^https?:\/\//, '')} ↗</a>}
+                        {previewHref(i.preview_url, p.live_url) ? <a href={previewHref(i.preview_url, p.live_url)!} target="_blank" rel="noreferrer" className="mt-1 inline-block text-[13px] text-[#5377b6]">Preview {i.preview_url} ↗</a> : i.preview_url && <span className="mt-1 inline-block text-[13px] text-[#e5322d]">{i.preview_url}: add a live / staging URL first</span>}
+                        <MediaManager itemId={i.id} projectId={p.id} media={(i.media || []).map(m => ({ path: m, url: urls[m] })).filter(m => m.url)} />
                       </div>
                     </div>
                     <div className="mt-4 flex flex-wrap items-center gap-4">
@@ -125,14 +160,42 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
                 <div className="mt-4"><ItemForm projectId={p.id} /></div>
               </details>
             </div>
+
+            <div className="mt-12" id="chat">
+              <h2 className="mb-4 text-[24px] font-medium tracking-[-.03em]">Chat {unreadChat > 0 && <span className="font-mono text-[12px] tracking-normal text-[#e5322d]">● {unreadChat} new</span>}</h2>
+              <StudioChat projectId={p.id} messages={messages.map(m => ({ id: m.id, author: m.author, body: m.body, date: day(m.created_at),
+                refs: (m.refs || []).map(r => r.startsWith('item:') ? { href: `#item-${r.slice(5)}`, label: items.find(i => i.id === r.slice(5))?.title } : r.startsWith('req:') ? { href: '#requests', label: requests.find(x => x.id === r.slice(4))?.title } : { href: '#brief', label: 'Brief' }).filter((x): x is { href: string; label: string } => !!x.label), seen: m.seen, files: m.attachments.map(a => ({ path: a, url: urls[a] })).filter(f => f.url) }))} />
+            </div>
           </section>
 
           {/* side */}
           <aside className="space-y-8">
             <Card className="p-5">
+              <Eyebrow>Go live & support</Eyebrow>
+              {!p.live_at ? (<>
+                <p className="mb-3 text-[14px] leading-relaxed text-[#555]">When the site goes live, start the <b>{p.support_days}-day</b> support window. The client sees it, and the link closes on its own when it ends.</p>
+                <form action={A.goLive.bind(null, p.id)}><Submit className={`${btn} w-full`} pending="Starting…" confirm={`Mark the site live and start ${p.support_days} days of support? The client gets an email.`}>Site is live · start support</Submit></form>
+              </>) : (<>
+                <p className="text-[15px]">Live since <b>{stamp(p.live_at)}</b></p>
+                {p.support_until && (linkOpen(p)
+                  ? <p className="text-[15px]">Support until <b>{day(p.support_until)}</b> <span className="text-[#5377b6]">· {daysLeft(p.support_until)} days left</span></p>
+                  : <p className="text-[15px] text-[#e5322d]">Support ended {day(p.support_until)} · link closed</p>)}
+                <form action={A.extendSupportForm} className="mt-3 flex gap-2">
+                  <input type="hidden" name="id" value={p.id} />
+                  <input name="days" inputMode="numeric" defaultValue={15} className={`${input} w-20 text-center`} aria-label="Days" />
+                  <Submit className={`${btnGhost} flex-1`} pending="…">{linkOpen(p) ? 'Extend by days' : 'Reopen for days'}</Submit>
+                </form>
+                <div className="mt-2 flex gap-4">
+                  {linkOpen(p) && <form action={A.endSupport.bind(null, p.id)}><Submit className={small} confirm="End support now? The client link closes immediately.">End support now</Submit></form>}
+                  <form action={A.undoLive.bind(null, p.id)}><Submit className={small} confirm="Undo go-live? The support window is removed.">Undo go-live</Submit></form>
+                </div>
+              </>)}
+            </Card>
+
+            <Card className="p-5">
               <Eyebrow>Payment</Eyebrow>
               <div className="mb-4 grid grid-cols-3 gap-2 text-center">
-                {[['Total', p.total_amount], ['Paid', p.advance_paid], ['Due', balance]].map(([k, v]) => <div key={k as string} className="bg-[#faf9f6] py-3"><p className={label}>{k}</p><p className="text-[17px] font-medium">{money(Number(v), p.currency)}</p></div>)}
+                {[['Total', p.total_amount], ['Paid', p.advance_paid], ['Due', balance]].map(([k, v]) => <div key={k as string} className="bg-[#faf9f6] py-3"><p className={label}>{k}</p><p className="break-all px-1 text-[13px] font-medium sm:text-[17px]">{money(Number(v), p.currency)}</p></div>)}
               </div>
               <form action={A.updateProject} className="grid grid-cols-2 gap-3">
                 <input type="hidden" name="id" value={p.id} />
@@ -140,15 +203,57 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
                 <div className="col-span-2"><label className={label}>Live / staging URL</label><input name="live_url" defaultValue={p.live_url || ''} className={input} /></div>
                 <div><label className={label}>Total ₹</label><input name="total" defaultValue={Number(p.total_amount) || ''} className={input} /></div>
                 <div><label className={label}>Paid ₹</label><input name="advance" defaultValue={Number(p.advance_paid) || ''} className={input} /></div>
-                <div className="col-span-2"><label className={label}>How to pay (shown at the end)</label><textarea name="payment_note" rows={2} defaultValue={p.payment_note || ''} placeholder="UPI: yourname@upi" className={input} /></div>
+                <div><label className={label}>Target launch</label><input type="date" name="launch_date" defaultValue={p.launch_date || ''} className={input} /></div>
+                <div><label className={label}>Support days</label><input name="support_days" inputMode="numeric" defaultValue={p.support_days} className={input} /></div>
+                <div className="col-span-2"><label className={label}>UPI ID (QR made automatically)</label><input name="upi_id" defaultValue={p.upi_id || ''} placeholder="yourname@okhdfcbank" className={input} /></div>
+                <div className="col-span-2">
+                  <label className={label}>Or upload your own QR (optional)</label>
+                  {qrUrl && <div className="mb-2 flex items-center gap-3"><img src={qrUrl} alt="Payment QR" className="h-20 w-20 border border-[#d9d4c9] object-contain" /><label className="flex items-center gap-1.5 text-[13px] text-[#6b6b6b]"><input type="checkbox" name="remove_qr" value="1" /> Remove, use the UPI QR</label></div>}
+                  <input type="file" name="pay_qr" accept="image/*" className="block w-full min-w-0 text-[13px] file:mr-3 file:rounded-full file:border file:border-[#141414] file:bg-transparent file:px-3 file:py-1.5" />
+                </div>
+                <div className="col-span-2"><label className={label}>Payment note (optional, shown at the end)</label><textarea name="payment_note" rows={2} defaultValue={p.payment_note || ''} placeholder="Bank transfer details, or anything else" className={input} /></div>
                 <Submit className={`${btnGhost} col-span-2`}>Save</Submit>
               </form>
               <div className="mt-5 border-t border-[#eeebe4] pt-5">
-                {p.status === 'active' && <form action={A.completeProject.bind(null, p.id)}><Submit className={`${btn} w-full`} pending="Closing…" confirm={`Close the project and email ${c.name} that ${money(balance, p.currency)} is due?`}>Close project & request balance</Submit></form>}
+                {p.status === 'active' && <form action={A.completeProject.bind(null, p.id)}><Submit className={`${btn} w-full`} pending="Closing…" confirm={`Close the project and email ${c.name} that ${money(balance, p.currency)} is due?${p.live_at ? '' : ` This also starts the ${p.support_days}-day support period.`}`}>Close project & request balance</Submit></form>}
+                {p.status === 'completed' && p.pay_claimed_at && <p className="mb-3 border border-[#5377b6] bg-[#eef2f9] p-3 text-[14px]">{c.name} says the balance is paid ({ago(p.pay_claimed_at)}). Check and confirm below.</p>}
                 {p.status === 'completed' && <form action={A.markPaid.bind(null, p.id)}><Submit className={`${btn} w-full`} confirm="Mark the balance as received?">Mark balance received</Submit></form>}
                 {p.status !== 'active' && <form action={A.reopenProject.bind(null, p.id)} className="mt-3 text-center"><Submit className={small}>Reopen project</Submit></form>}
               </div>
             </Card>
+
+            <section>
+              <h3 id="requests" className="mb-3 scroll-mt-24 text-[18px] font-medium tracking-[-.02em]">Needed from client <span className="font-mono text-[11px] font-normal text-[#6b6b6b]">{requests.filter(r => r.status === 'open').length} open</span></h3>
+              <div className="mb-3 space-y-2">
+                {requests.map(r => (
+                  <div key={r.id} className={`border bg-white p-3 ${r.status === 'submitted' ? 'border-[#5377b6]' : 'border-[#d9d4c9]'}`}>
+                    <div className="flex items-start justify-between gap-2">
+                      <p className={`font-medium ${r.status === 'done' ? 'text-[#999] line-through' : ''}`}>{r.title}</p>
+                      <span className={`shrink-0 font-mono text-[10px] uppercase ${r.status === 'open' ? 'text-[#e5322d]' : r.status === 'submitted' ? 'text-[#5377b6]' : 'text-[#999]'}`}>{r.status === 'submitted' ? 'received' : r.status}</span>
+                    </div>
+                    {r.submitted_at && <p className="font-mono text-[10px] text-[#999]">sent {stamp(r.submitted_at)}</p>}
+                    {r.response && <p className="mt-1 whitespace-pre-wrap text-[13px] text-[#444]">{r.response}</p>}
+                    <FileList files={r.attachments.filter(a => urls[a] && dl[a]).map(a => ({ path: a, view: urls[a], dl: dl[a] }))} />
+                    <div className="mt-2 flex gap-3">
+                      {r.status !== 'done' && <form action={A.setRequestStatus.bind(null, r.id, p.id, 'done')}><Submit className={small}>Mark done</Submit></form>}
+                      {r.status === 'done' && <form action={A.setRequestStatus.bind(null, r.id, p.id, 'open')}><Submit className={small}>Reopen</Submit></form>}
+                      <form action={A.deleteRequest.bind(null, r.id, p.id)}><Submit className="font-mono text-[10px] text-[#bbb] hover:text-[#e5322d]" confirm="Delete this request?">delete</Submit></form>
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <details className="border border-dashed border-[#bdb7ab] p-3">
+                <summary className="cursor-pointer list-none text-[14px] font-medium">+ Ask the client for something</summary>
+                <form action={A.addRequest} className="mt-3 space-y-2">
+                  <input type="hidden" name="project_id" value={p.id} />
+                  <input name="title" required placeholder="e.g. Logo files (SVG or PNG)" className={input} />
+                  <textarea name="description" rows={2} placeholder="Details" className={input} />
+                  <input type="date" name="due_date" className={input} />
+                  <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" name="email" value="1" defaultChecked /> Email the client now</label>
+                  <Submit className={btnGhost} pending="Adding…">Add request</Submit>
+                </form>
+              </details>
+            </section>
 
             <section>
               <h3 className="mb-3 text-[18px] font-medium tracking-[-.02em]">Progress updates</h3>
@@ -180,10 +285,35 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
               </form>
             </details>
 
+            <ActivityLog activity={activity} />
+
             <form action={A.deleteProject.bind(null, p.id)} className="text-center"><Submit className="font-mono text-[10px] uppercase tracking-[.14em] text-[#bbb] hover:text-[#e5322d]" confirm="Delete this project, all its pages, comments and images permanently? This cannot be undone.">Delete project permanently</Submit></form>
           </aside>
         </div>
       </div>
     </div>
+  );
+}
+
+const KIND: Record<string, string> = {
+  opened: 'opened the portal', mention: 'mentioned', live: 'Site live · support started:', extended: 'Support extended', ended: 'Support ended', brief: 'sent the project brief', call: 'wants to discuss the brief in person', approved: 'approved', changes: 'asked for changes on', commented: 'commented on', delivered: 'sent', submitted: 'You submitted for review:',
+  notified: 'You emailed', requested: 'You asked for', completed: 'You closed the project ·', paid: 'Balance received', phase: 'Phase →',
+};
+function ActivityLog({ activity }: { activity: Activity[] }) {
+  return (
+    <details className="border border-[#d9d4c9] bg-white p-5" open>
+      <summary className="cursor-pointer list-none font-medium">Activity</summary>
+      {!activity.length ? <p className="mt-3 text-[14px] text-[#999]">Nothing yet.</p> : (
+        <ul className="mt-3 max-h-[420px] space-y-2.5 overflow-y-auto pr-1">
+          {activity.map(a => (
+            <li key={a.id} className="text-[13px] leading-snug">
+              <span className={a.actor === 'client' ? 'font-medium text-[#5377b6]' : 'text-[#444]'}>{a.actor === 'client' ? 'Client ' : ''}{KIND[a.kind] || a.kind}</span>
+              {a.detail && <span className="text-[#444]"> {a.kind === 'opened' ? '' : `“${a.detail}”`}</span>}
+              <span className="block font-mono text-[10px] text-[#999]">{stamp(a.created_at)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </details>
   );
 }

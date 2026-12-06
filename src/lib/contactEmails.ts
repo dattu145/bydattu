@@ -111,7 +111,7 @@ export function activityEmail(client: string, project: string, what: string, det
 }
 
 /** to the client: project closed, balance due */
-export function completionEmail(clientName: string, project: string, balance: string, note: string, link: string, live?: string | null) {
+export function completionEmail(clientName: string, project: string, balance: string, note: string, link: string, live?: string | null, support?: { days: number; until: string } | null) {
   const first = esc(clientName.split(' ')[0] || clientName);
   const body = `
     ${eyebrow('Project complete')}
@@ -120,7 +120,18 @@ export function completionEmail(clientName: string, project: string, balance: st
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
       ${row('Balance due', `<b style="font-size:20px">${esc(balance)}</b>`)}
       ${note ? row('How to pay', esc(note).replace(/\n/g, '<br>')) : ''}
+      ${support ? row('Support', `${support.days} days, until ${esc(support.until)}. Report issues or ask for small changes through your project link.`) : ''}
     </table>
     <div style="margin-top:30px">${live ? button(live, 'Visit your site ↗') : ''}${button(link, 'Open your project', !live)}</div>`;
   return shell('Your project is complete', body, 'Questions about the payment? Just reply to this email.');
+}
+
+/** generic short notice: new chat message, new request, etc. */
+export function noticeEmail(o: { eyebrow: string; title: string; sub: string; text?: string; link: string; cta: string; footer?: string }) {
+  const body = `
+    ${eyebrow(esc(o.eyebrow))}
+    ${headline(esc(o.title), esc(o.sub))}
+    ${o.text ? `<div style="margin:0 0 8px;padding:20px;background:${C.stone};border-left:3px solid ${C.blue};font-size:15px;line-height:1.65;color:#222">${esc(o.text).replace(/\n/g, '<br>')}</div>` : ''}
+    <div style="margin-top:26px">${button(o.link, o.cta)}</div>`;
+  return shell(o.title, body, o.footer || 'This link is private to your project. Please don&rsquo;t forward it.');
 }

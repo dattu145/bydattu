@@ -3,6 +3,10 @@ import { requireAdmin } from '@/lib/supabase/server';
 import { db } from '@/lib/supabase/admin';
 import { money, type Project, type Client, type Item } from '@/lib/portal';
 import Header from './Header';
+import Live from '@/components/ui/Live';
+import ProjectMenu from './ProjectMenu';
+import { siteUrl } from '@/lib/brevo';
+import { linkOpen, daysLeft } from '@/lib/portal';
 import { Card, Eyebrow, Pill, ago, btn, input, label } from './ui';
 import { convertLead, setLeadStatus, createClientProject } from './actions';
 
@@ -20,10 +24,17 @@ export default async function Studio() {
     db().from('leads').select('*').neq('status', 'archived').order('created_at', { ascending: false }).limit(50).returns<Lead[]>(),
     db().from('comments').select('item_id').eq('author', 'client').eq('seen', false),
   ]);
+  const [{ data: chat }, { data: reqs }] = await Promise.all([
+    db().from('messages').select('project_id').eq('author', 'client').eq('seen', false),
+    db().from('requests').select('project_id').eq('status', 'submitted'),
+  ]);
   const cById = Object.fromEntries((clients || []).map(c => [c.id, c]));
   const itemProject = Object.fromEntries((items || []).map(i => [i.id, i.project_id]));
   const unreadBy: Record<string, number> = {};
   for (const u of unread || []) { const p = itemProject[u.item_id]; if (p) unreadBy[p] = (unreadBy[p] || 0) + 1; }
+  for (const m of chat || []) unreadBy[m.project_id] = (unreadBy[m.project_id] || 0) + 1;
+  const gotBy: Record<string, number> = {};
+  for (const r of reqs || []) gotBy[r.project_id] = (gotBy[r.project_id] || 0) + 1;
   const stats = (pid: string) => {
     const its = (items || []).filter(i => i.project_id === pid);
     return { total: its.length, approved: its.filter(i => i.status === 'approved').length, review: its.filter(i => i.status === 'review').length, changes: its.filter(i => i.status === 'changes').length };
@@ -36,11 +47,11 @@ export default async function Studio() {
     <div className="min-h-[100svh] bg-[#f3f1ec] text-[#141414]">
       <Header />
       <div className="mx-auto max-w-[1200px] px-5 py-10 md:px-8 md:py-14">
-        <Eyebrow>Overview</Eyebrow>
+        <div className="flex items-center justify-between"><Eyebrow>Overview</Eyebrow><Live topic="studio-all" /></div>
         <h1 className="mb-8 text-[40px] font-medium leading-[1] tracking-[-.04em] md:text-[56px]">Studio<span className="font-light text-[#5377b6]">.</span></h1>
 
         <div className="mb-12 grid grid-cols-2 border-l border-t border-[#d9d4c9] md:grid-cols-4">
-          {[['Active projects', active.length], ['New leads', newLeads], ['Unread comments', Object.values(unreadBy).reduce((a, b) => a + b, 0)], ['Balance due', money(due)]].map(([k, v]) => (
+          {[['Active projects', active.length], ['New leads', newLeads], ['Unread', Object.values(unreadBy).reduce((a, b) => a + b, 0)], ['Balance due', money(due)]].map(([k, v]) => (
             <div key={k} className="border-b border-r border-[#d9d4c9] p-5">
               <p className={label}>{k}</p>
               <p className="text-[28px] font-medium tracking-[-.03em] md:text-[34px]">{v}</p>
@@ -75,8 +86,10 @@ export default async function Studio() {
               {projects.map(p => {
                 const s = stats(p.id), c = cById[p.client_id], pct = s.total ? Math.round((s.approved / s.total) * 100) : 0;
                 return (
-                  <Link key={p.id} href={`/studio/project/${p.id}`} className="group block border border-[#d9d4c9] bg-white p-5 transition hover:border-[#141414] hover:shadow-[5px_5px_0_#5377b6]">
-                    <div className="mb-3 flex items-start justify-between gap-3">
+                  <div key={p.id} className="relative border border-[#d9d4c9] bg-white transition hover:border-[#141414] hover:shadow-[5px_5px_0_#5377b6]">
+                  <div className="absolute right-3 top-3 z-10"><ProjectMenu id={p.id} name={p.name} link={`${siteUrl()}/p/${p.token}`} active={p.token_active} live={!!p.live_at} open={linkOpen(p)} /></div>
+                  <Link href={`/studio/project/${p.id}`} className="group block p-5">
+                    <div className="mb-3 flex items-start justify-between gap-3 pr-10">
                       <div className="min-w-0"><p className="truncate text-[19px] font-medium tracking-[-.02em]">{p.name}</p><p className="truncate text-[14px] text-[#6b6b6b]">{c?.name}{c?.company ? ` · ${c.company}` : ''}</p></div>
                       <Pill s={p.status} />
                     </div>
@@ -86,8 +99,13 @@ export default async function Studio() {
                       {s.review > 0 && <span className="text-[#5377b6]">{s.review} in review</span>}
                       {s.changes > 0 && <span className="text-[#e5322d]">{s.changes} changes</span>}
                       {unreadBy[p.id] > 0 && <span className="text-[#e5322d]">● {unreadBy[p.id]} new</span>}
+                      {gotBy[p.id] > 0 && <span className="text-[#5377b6]">{gotBy[p.id]} file(s) received</span>}
+                      {p.client_last_seen && <span>seen {ago(p.client_last_seen)}</span>}
+                      {p.live_at && p.support_until && (linkOpen(p) ? <span className="text-[#2f7d3f]">live · {daysLeft(p.support_until)}d support left</span> : <span className="text-[#e5322d]">support ended</span>)}
+                      {!p.token_active && <span className="text-[#e5322d]">link off</span>}
                     </div>
                   </Link>
+                  </div>
                 );
               })}
             </div>

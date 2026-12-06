@@ -27,7 +27,7 @@ export const Eyebrow = ({ children }: { children: ReactNode }) =>
 export const Card = ({ children, className = '' }: { children: ReactNode; className?: string }) =>
   <div className={`border-2 border-[#141414] bg-white shadow-[6px_6px_0_#5377b6] ${className}`}>{children}</div>;
 
-export const input = 'w-full rounded-none border border-[#d9d4c9] bg-[#faf9f6] px-3 py-2.5 text-[15px] outline-none transition focus:border-[#141414] focus:bg-white';
+export const input = 'w-full min-w-0 rounded-none border border-[#d9d4c9] bg-[#faf9f6] px-3 py-2.5 text-[15px] outline-none transition focus:border-[#141414] focus:bg-white';
 export const btn = 'inline-flex items-center justify-center gap-2 rounded-full bg-[#141414] px-5 py-2.5 text-[14px] font-medium text-white transition hover:bg-[#5377b6] disabled:opacity-40';
 export const btnGhost = 'inline-flex items-center justify-center gap-2 rounded-full border-[1.5px] border-[#141414] px-5 py-2.5 text-[14px] font-medium transition hover:bg-[#141414] hover:text-white disabled:opacity-40';
 export const label = 'mb-1.5 block font-mono text-[10px] uppercase tracking-[.18em] text-[#6b6b6b]';
@@ -46,4 +46,12 @@ export const ago = (iso: string) => {
   if (s < 86400) return `${Math.floor(s / 3600)}h ago`;
   if (s < 86400 * 7) return `${Math.floor(s / 86400)}d ago`;
   return new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+};
+
+/** an uploaded file: thumbnail for images, a chip for PDFs */
+export const Att = ({ path, url, size = 'h-20 w-20' }: { path: string; url?: string; size?: string }) => {
+  if (!url) return null;
+  if (/\.pdf$/i.test(path)) return <a href={url} target="_blank" rel="noreferrer" className={`grid ${size} place-items-center border border-[#d9d4c9] bg-[#faf9f6] font-mono text-[11px] text-[#e5322d]`}>PDF ↗</a>;
+  // eslint-disable-next-line @next/next/no-img-element
+  return <a href={url} target="_blank" rel="noreferrer"><img src={url} alt="" className={`${size} border border-[#eeebe4] object-cover`} /></a>;
 };
