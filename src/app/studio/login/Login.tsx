@@ -18,7 +18,7 @@ export default function Login({ stage: initial }: { stage: Stage }) {
     const done = data?.totp?.find(f => f.status === 'verified');
     if (done) { setFactor(done.id); setStage('verify'); return; }
     for (const f of data?.all?.filter(f => f.status === 'unverified') || []) await sb.auth.mfa.unenroll({ factorId: f.id });
-    const { data: e, error } = await sb.auth.mfa.enroll({ factorType: 'totp', friendlyName: `studio-${Date.now()}` });
+    const { data: e, error } = await sb.auth.mfa.enroll({ factorType: 'totp', issuer: 'bydattu. studio', friendlyName: `studio-${Date.now()}` });
     if (error) throw error;
     setFactor(e.id); setQr(e.totp.qr_code); setSecret(e.totp.secret); setStage('enroll');
   }
