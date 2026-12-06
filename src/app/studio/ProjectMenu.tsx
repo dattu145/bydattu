@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { goLive, toggleLink, deleteProject, extendSupport } from './actions';
+import { toggleLink, deleteProject, extendSupport } from './actions';
 
 /** ⋯ menu on each project card in the studio */
 export default function ProjectMenu({ id, name, link, active, live, open }: { id: string; name: string; link: string; active: boolean; live: boolean; open: boolean }) {
@@ -29,9 +29,7 @@ export default function ProjectMenu({ id, name, link, active, live, open }: { id
           <button className={item} onClick={() => { navigator.clipboard.writeText(link); setMsg('Copied ✓'); setTimeout(() => setMsg(''), 1200); }}>{msg || 'Copy client link'}</button>
           <a href={link} target="_blank" rel="noreferrer" className={item}>View as client ↗</a>
           <div className="my-1 border-t border-[#eeebe4]" />
-          {!live
-            ? <button disabled={pending} className={item} onClick={() => run(() => goLive(id), `Mark “${name}” live and start the support period? The client gets an email.`)}>Site is live · start support</button>
-            : <button disabled={pending} className={item} onClick={() => run(() => extendSupport(id, 15))}>{open ? 'Extend support +15 days' : 'Reopen link +15 days'}</button>}
+          {live && <button disabled={pending} className={item} onClick={() => run(() => extendSupport(id, 15))}>{open ? 'Extend support +15 days' : 'Reopen link +15 days'}</button>}
           <button disabled={pending} className={item} onClick={() => run(() => toggleLink(id, !active))}>{active ? 'Deactivate link' : 'Activate link'}</button>
           <div className="my-1 border-t border-[#eeebe4]" />
           <button disabled={pending} className={`${item} text-[#e5322d]`} onClick={() => run(() => deleteProject(id), `Delete “${name}” with all its pages, chat and files permanently? This cannot be undone.`)}>Delete project</button>

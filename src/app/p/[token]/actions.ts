@@ -1,7 +1,7 @@
 'use server';
 import { revalidatePath } from 'next/cache';
 import { db } from '@/lib/supabase/admin';
-import { uploadImages, files, ping, log, linkOpen, type Project, type Client } from '@/lib/portal';
+import { uploadImages, files, ping, log, linkOpen, chatExtras, type Project, type Client } from '@/lib/portal';
 import { sendMail, ownerEmail, siteUrl } from '@/lib/brevo';
 import { activityEmail } from '@/lib/contactEmails';
 import { BRIEF_KEYS, type BriefData } from '@/lib/brief';
@@ -65,17 +65,9 @@ export async function clientMessage(token: string, fd: FormData) {
     const { p, c } = await project(token);
     const att = await uploadImages(p.id, files(fd).slice(0, 6));
     if (!body && !att.length) return { ok: false, error: 'Write a message.' };
-    // @mentions: only refs that belong to this project survive
-    const want = fd.getAll('ref').map(String).slice(0, 10);
-    const ids = (k: string) => want.filter(r => r.startsWith(k + ':')).map(r => r.slice(k.length + 1));
-    const [{ data: its }, { data: rqs }] = await Promise.all([
-      ids('item').length ? db().from('items').select('id,title').eq('project_id', p.id).in('id', ids('item')) : Promise.resolve({ data: [] as { id: string; title: string }[] }),
-      ids('req').length ? db().from('requests').select('id,title').eq('project_id', p.id).in('id', ids('req')) : Promise.resolve({ data: [] as { id: string; title: string }[] }),
-    ]);
-    const refs = [...(its || []).map(i => `item:${i.id}`), ...(rqs || []).map(r => `req:${r.id}`), ...(want.includes('brief') ? ['brief'] : [])];
-    const titles = [...(its || []).map(i => i.title), ...(rqs || []).map(r => r.title), ...(want.includes('brief') ? ['Brief'] : [])];
-    await db().from('messages').insert({ project_id: p.id, author: 'client', body, attachments: att, refs });
-    await log(p.id, 'client', titles.length ? 'mention' : 'message', titles.length ? titles.join(', ') + ' (chat)' : body.slice(0, 80));
+    const { refs, titles, reply_to } = await chatExtras(p.id, fd);
+    await db().from('messages').insert({ project_id: p.id, author: 'client', body, attachments: att, refs, reply_to });
+    await log(p.id, 'client', titles.length ? 'mention' : 'message', titles.length ? titles.join(', ') + ' (chat)' : (body.length > 160 ? body.slice(0, 157) + '…' : body));
     await done(token, p.id);
     if (titles.length) await tellOwner(c, p, `mentioned ${titles.map(t => `“${t}”`).join(', ')} in chat`, body);
     else await tellOwner(c, p, 'sent you a message', body, true);

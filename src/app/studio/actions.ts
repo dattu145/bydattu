@@ -3,7 +3,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { requireAdmin, authClient } from '@/lib/supabase/server';
 import { db } from '@/lib/supabase/admin';
-import { uploadImages, files, money, ping, log, type Project, type Client } from '@/lib/portal';
+import { uploadImages, files, money, ping, log, chatExtras, type Project, type Client } from '@/lib/portal';
 import { sendMail, siteUrl } from '@/lib/brevo';
 import { reviewEmail, completionEmail, noticeEmail } from '@/lib/contactEmails';
 
@@ -94,40 +94,52 @@ async function projectWithClient(id: string) {
   return { p: p!, c: c! };
 }
 
+/** site is live and done: ask for the balance. Support starts only after you confirm the payment. */
 export async function completeProject(id: string) {
   await requireAdmin();
   const { p, c } = await projectWithClient(id);
-  // closing also starts the support window if "site is live" wasn't pressed yet
-  const now = new Date();
-  const startSupport = !p.live_at;
-  const until = startSupport ? new Date(now.getTime() + p.support_days * 864e5) : p.support_until ? new Date(p.support_until) : null;
+  const now = new Date().toISOString();
   await db().from('projects').update({
-    pay_claimed_at: null, status: 'completed', completed_at: now.toISOString(), phase: 'launch',
-    ...(startSupport ? { live_at: now.toISOString(), support_until: until!.toISOString(), token_active: true } : {}),
+    status: 'completed', completed_at: now, phase: 'launch', pay_claimed_at: null, paid_at: null,
+    live_at: p.live_at || now, support_until: null, token_active: true,
   }).eq('id', id);
   const balance = Number(p.total_amount) - Number(p.advance_paid);
   await log(id, 'admin', 'completed', money(balance, p.currency) + ' due');
-  if (startSupport) await log(id, 'admin', 'live', `${p.support_days} days support`);
   if (c.email) {
-    const support = until && until.getTime() > now.getTime()
-      ? { days: Math.ceil((until.getTime() - now.getTime()) / 864e5), until: until.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) } : null;
-    await sendMail({ email: c.email, name: c.name }, `${p.name} is complete · bydattu.`,
-      completionEmail(c.name, p.name, money(balance, p.currency), [p.upi_id ? `UPI: ${p.upi_id} (scan the QR on your project page)` : '', p.payment_note || ''].filter(Boolean).join('\n'), `${siteUrl()}/p/${p.token}`, p.live_url, support));
+    try {
+      await sendMail({ email: c.email, name: c.name }, `${p.name} is complete · balance due · bydattu.`,
+        completionEmail(c.name, p.name, money(balance, p.currency), [p.upi_id ? `UPI: ${p.upi_id} (or scan the QR on your project page)` : '', p.payment_note || ''].filter(Boolean).join('\n'), `${siteUrl()}/p/${p.token}`, p.live_url, p.support_days));
+    } catch (e) { console.error('[complete mail]', e); }
   }
   back(id);
 }
 
+/** you verified the payment: support days start now */
 export async function markPaid(id: string) {
   await requireAdmin();
-  const { p } = await projectWithClient(id);
-  await db().from('projects').update({ status: 'paid', pay_claimed_at: null, paid_at: new Date().toISOString(), advance_paid: p.total_amount }).eq('id', id);
-  await log(id, 'admin', 'paid');
+  const { p, c } = await projectWithClient(id);
+  const now = new Date(), until = new Date(now.getTime() + p.support_days * 864e5);
+  await db().from('projects').update({
+    status: 'paid', pay_claimed_at: null, paid_at: now.toISOString(), advance_paid: p.total_amount,
+    live_at: p.live_at || now.toISOString(), support_until: until.toISOString(), token_active: true,
+  }).eq('id', id);
+  await log(id, 'admin', 'paid', `${p.support_days} days support`);
+  if (c.email) {
+    try {
+      await sendMail({ email: c.email, name: c.name }, `Payment received · ${p.name} · bydattu.`, noticeEmail({
+        eyebrow: 'Payment received', title: `Thank you, ${c.name.split(' ')[0]}.`, sub: `${p.support_days} days of support start today`,
+        text: `Your payment for ${p.name} is confirmed. Until ${until.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}, report any issue or ask for small changes through your project link.`,
+        link: `${siteUrl()}/p/${p.token}`, cta: 'Open your project ↗',
+      }));
+    } catch (e) { console.error('[paid mail]', e); }
+  }
   back(id);
 }
 
+/** back to building: clears the balance request and any support window */
 export async function reopenProject(id: string) {
   await requireAdmin();
-  await db().from('projects').update({ status: 'active', completed_at: null, paid_at: null }).eq('id', id);
+  await db().from('projects').update({ status: 'active', completed_at: null, paid_at: null, pay_claimed_at: null, support_until: null, token_active: true }).eq('id', id);
   back(id);
 }
 
@@ -259,25 +271,6 @@ export async function markSeen(projectId: string) {
   await db().from('messages').update({ seen: true }).eq('project_id', projectId).eq('author', 'client').eq('seen', false);
 }
 
-/** site is live: start the support window (link closes automatically when it ends) */
-export async function goLive(id: string) {
-  await requireAdmin();
-  const { p, c } = await projectWithClient(id);
-  const now = new Date(), until = new Date(now.getTime() + p.support_days * 864e5);
-  await db().from('projects').update({ live_at: now.toISOString(), support_until: until.toISOString(), token_active: true }).eq('id', id);
-  await log(id, 'admin', 'live', `${p.support_days} days support`);
-  if (c.email) {
-    try {
-      await sendMail({ email: c.email, name: c.name }, `${p.name} is live · bydattu.`, noticeEmail({
-        eyebrow: 'Your site is live', title: `${p.name} is live, ${c.name.split(' ')[0]}.`, sub: `${p.support_days} days of support start today`,
-        text: `For the next ${p.support_days} days, report any issue or ask for small changes through your project link. It closes on ${until.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}.`,
-        link: `${siteUrl()}/p/${p.token}`, cta: 'Open your project ↗',
-      }));
-    } catch (e) { console.error('[live mail]', e); }
-  }
-  back(id);
-}
-
 /** add days to the support window (also reopens an expired link) */
 export async function extendSupport(id: string, days: number) {
   await requireAdmin();
@@ -297,12 +290,6 @@ export async function endSupport(id: string) {
   await requireAdmin();
   await db().from('projects').update({ support_until: new Date().toISOString() }).eq('id', id);
   await log(id, 'admin', 'ended');
-  back(id);
-}
-
-export async function undoLive(id: string) {
-  await requireAdmin();
-  await db().from('projects').update({ live_at: null, support_until: null }).eq('id', id);
   back(id);
 }
 
@@ -334,9 +321,10 @@ export async function adminMessage(fd: FormData) {
   await requireAdmin();
   const projectId = s(fd, 'project_id'), body = s(fd, 'body').slice(0, 5000);
   const att = await uploadImages(projectId, files(fd));
-  if (!body && !att.length) return;
-  await db().from('messages').insert({ project_id: projectId, author: 'admin', body, attachments: att });
-  await log(projectId, 'admin', 'message', body.slice(0, 80));
+  if (!body && !att.length) return { ok: false, error: 'Write a message.' };
+  const { refs, reply_to } = await chatExtras(projectId, fd);
+  await db().from('messages').insert({ project_id: projectId, author: 'admin', body, attachments: att, refs, reply_to });
+  await log(projectId, 'admin', 'message', body.length > 160 ? body.slice(0, 157) + '…' : body);
   // email the client only if they haven't been on the portal for 15 min and weren't mailed in the last hour
   const { p, c } = await projectWithClient(projectId);
   const quiet = (t: string | null, min: number) => !t || Date.now() - new Date(t).getTime() > min * 60000;
@@ -350,6 +338,7 @@ export async function adminMessage(fd: FormData) {
     } catch (e) { console.error('[chat mail]', e); }
   }
   back(projectId);
+  return { ok: true };
 }
 
 /* ── things needed from the client ── */
@@ -379,4 +368,14 @@ export async function deleteRequest(id: string, projectId: string) {
   await requireAdmin();
   await db().from('requests').delete().eq('id', id);
   back(projectId);
+}
+
+/** reply straight from a bell notification */
+export async function replyFromNotif(text: string, activityId: string) {
+  await requireAdmin();
+  const { data: a } = await db().from('activity').select('project_id').eq('id', activityId).maybeSingle();
+  if (!a) return { ok: false, error: 'Project not found.' };
+  const fd = new FormData();
+  fd.set('project_id', a.project_id); fd.set('body', text);
+  return adminMessage(fd);
 }

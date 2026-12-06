@@ -58,9 +58,10 @@ function ItemForm({ projectId, item }: { projectId: string; item?: Item }) {
   );
 }
 
-export default async function ProjectPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function ProjectPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ view?: string }> }) {
   await requireAdmin();
   const { id } = await params;
+  const chatView = (await searchParams).view === 'chat';
   const data = await loadProject({ id }, true);
   if (!data) notFound();
   const { project: p, client: c, items, updates, comments, urls, messages, requests, activity } = data;
@@ -106,10 +107,29 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
           </div>
         </Card>
 
+        <nav className="mb-8 flex gap-1 border-b border-[#d9d4c9]">
+          {([['work', 'Project'], ['chat', 'Chat']] as const).map(([v, name]) => (
+            <Link key={v} href={`/studio/project/${p.id}${v === 'chat' ? '?view=chat' : ''}`} scroll={false}
+              className={`-mb-px flex items-center gap-2 border-b-2 px-4 py-2.5 text-[15px] ${(v === 'chat') === chatView ? 'border-[#141414] font-medium' : 'border-transparent text-[#6b6b6b] hover:text-[#141414]'}`}>
+              {name}{v === 'chat' && unreadChat > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-[#e5322d] px-1 text-[11px] text-white">{unreadChat}</span>}
+            </Link>
+          ))}
+        </nav>
+
+        {chatView ? (
+            <div id="chat" className="mx-auto max-w-[820px]">
+                            <StudioChat projectId={p.id} client={c.name.split(' ')[0]} options={[
+                ...items.map(i => ({ ref: `item:${i.id}`, label: i.title, kind: i.kind === 'feature' ? 'Feature' : 'Page' })),
+                ...requests.map(r => ({ ref: `req:${r.id}`, label: r.title, kind: 'Needed' })),
+                ...((p.hidden_tabs || []).includes('brief') ? [] : [{ ref: 'brief', label: 'Brief', kind: 'Brief' }]),
+              ]} messages={messages.map(m => ({ id: m.id, author: m.author, body: m.body, date: day(m.created_at), reply: m.reply_to,
+                refs: (m.refs || []).map(r => r.startsWith('item:') ? { href: `?view=work#item-${r.slice(5)}`, label: items.find(i => i.id === r.slice(5))?.title } : r.startsWith('req:') ? { href: '?view=work#requests', label: requests.find(x => x.id === r.slice(4))?.title } : { href: '?view=work#brief', label: 'Brief' }).filter((x): x is { href: string; label: string } => !!x.label), seen: m.seen, files: m.attachments.map(a => ({ path: a, url: urls[a] })).filter(f => f.url) }))} />
+            </div>
+        ) : (
         <div className="grid gap-10 lg:grid-cols-[1fr_360px]">
           {/* pages & features */}
           <section>
-            <details id="brief" className="mb-10 scroll-mt-24 border border-[#d9d4c9] bg-white" open={p.brief_status === 'submitted' || p.brief_status === 'call'}>
+            {(!(p.hidden_tabs || []).includes('brief') || p.brief_status !== 'todo') && <details id="brief" className="mb-10 scroll-mt-24 border border-[#d9d4c9] bg-white" open={p.brief_status === 'submitted' || p.brief_status === 'call'}>
               <summary className="flex cursor-pointer list-none flex-wrap items-center gap-3 p-5">
                 <span className="text-[20px] font-medium tracking-[-.02em]">Brief</span>
                 <span className={`rounded-full px-2.5 py-1 font-mono text-[10px] uppercase tracking-[.14em] ${p.brief_status === 'submitted' ? 'bg-[#141414] text-white' : p.brief_status === 'call' ? 'bg-[#e5322d] text-white' : 'bg-[#e9e6df] text-[#555]'}`}>
@@ -120,12 +140,12 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
               <div className="border-t border-[#eeebe4]">
                 <Summary data={p.brief || {}} files={(Array.isArray(p.brief?.files) ? (p.brief.files as string[]) : []).map(f => ({ path: f, url: urls[f] })).filter(f => f.url)} />
               </div>
-            </details>
+            </details>}
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
               <h2 className="text-[24px] font-medium tracking-[-.03em]">Pages & features <span className="font-mono text-[12px] tracking-normal text-[#6b6b6b]">{approved}/{items.length} approved</span></h2>
-              <form action={A.notifyClient.bind(null, p.id)}>
-                <Submit className={btn} pending="Emailing…" confirm={`Email ${c.name} about ${pending} item(s) waiting for review?`}>{pending ? `Notify client · ${pending}` : 'Nothing new to notify'}</Submit>
-              </form>
+              {pending ? <form action={A.notifyClient.bind(null, p.id)}>
+                <Submit className={btn} pending="Emailing…" confirm={`Email ${c.name} about ${pending} item(s) waiting for review?`}>Notify client · {pending}</Submit>
+              </form> : <span className="font-mono text-[11px] uppercase tracking-[.14em] text-[#999]">Nothing new to notify</span>}
             </div>
             <div className="space-y-4">
               {items.map(i => {
@@ -161,36 +181,22 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
               </details>
             </div>
 
-            <div className="mt-12" id="chat">
-              <h2 className="mb-4 text-[24px] font-medium tracking-[-.03em]">Chat {unreadChat > 0 && <span className="font-mono text-[12px] tracking-normal text-[#e5322d]">● {unreadChat} new</span>}</h2>
-              <StudioChat projectId={p.id} messages={messages.map(m => ({ id: m.id, author: m.author, body: m.body, date: day(m.created_at),
-                refs: (m.refs || []).map(r => r.startsWith('item:') ? { href: `#item-${r.slice(5)}`, label: items.find(i => i.id === r.slice(5))?.title } : r.startsWith('req:') ? { href: '#requests', label: requests.find(x => x.id === r.slice(4))?.title } : { href: '#brief', label: 'Brief' }).filter((x): x is { href: string; label: string } => !!x.label), seen: m.seen, files: m.attachments.map(a => ({ path: a, url: urls[a] })).filter(f => f.url) }))} />
-            </div>
           </section>
 
           {/* side */}
           <aside className="space-y-8">
-            <Card className="p-5">
-              <Eyebrow>Go live & support</Eyebrow>
-              {!p.live_at ? (<>
-                <p className="mb-3 text-[14px] leading-relaxed text-[#555]">When the site goes live, start the <b>{p.support_days}-day</b> support window. The client sees it, and the link closes on its own when it ends.</p>
-                <form action={A.goLive.bind(null, p.id)}><Submit className={`${btn} w-full`} pending="Starting…" confirm={`Mark the site live and start ${p.support_days} days of support? The client gets an email.`}>Site is live · start support</Submit></form>
-              </>) : (<>
-                <p className="text-[15px]">Live since <b>{stamp(p.live_at)}</b></p>
-                {p.support_until && (linkOpen(p)
-                  ? <p className="text-[15px]">Support until <b>{day(p.support_until)}</b> <span className="text-[#5377b6]">· {daysLeft(p.support_until)} days left</span></p>
-                  : <p className="text-[15px] text-[#e5322d]">Support ended {day(p.support_until)} · link closed</p>)}
-                <form action={A.extendSupportForm} className="mt-3 flex gap-2">
-                  <input type="hidden" name="id" value={p.id} />
-                  <input name="days" inputMode="numeric" defaultValue={15} className={`${input} w-20 text-center`} aria-label="Days" />
-                  <Submit className={`${btnGhost} flex-1`} pending="…">{linkOpen(p) ? 'Extend by days' : 'Reopen for days'}</Submit>
-                </form>
-                <div className="mt-2 flex gap-4">
-                  {linkOpen(p) && <form action={A.endSupport.bind(null, p.id)}><Submit className={small} confirm="End support now? The client link closes immediately.">End support now</Submit></form>}
-                  <form action={A.undoLive.bind(null, p.id)}><Submit className={small} confirm="Undo go-live? The support window is removed.">Undo go-live</Submit></form>
-                </div>
-              </>)}
-            </Card>
+            {p.status === 'paid' && p.support_until && <Card className="p-5">
+              <Eyebrow>Support</Eyebrow>
+              {linkOpen(p)
+                ? <p className="text-[15px]">Support until <b>{day(p.support_until)}</b> <span className="text-[#5377b6]">· {daysLeft(p.support_until)} days left</span></p>
+                : <p className="text-[15px] text-[#e5322d]">Support ended {day(p.support_until)} · link closed</p>}
+              <form action={A.extendSupportForm} className="mt-3 flex gap-2">
+                <input type="hidden" name="id" value={p.id} />
+                <input name="days" inputMode="numeric" defaultValue={15} className={`${input} !w-16 shrink-0 text-center`} aria-label="Days" />
+                <Submit className={`${btnGhost} flex-1 whitespace-nowrap`} pending="…">{linkOpen(p) ? 'Extend by days' : 'Reopen for days'}</Submit>
+              </form>
+              {linkOpen(p) && <form action={A.endSupport.bind(null, p.id)} className="mt-2"><Submit className={small} confirm="End support now? The client link closes immediately.">End support now</Submit></form>}
+            </Card>}
 
             <Card className="p-5">
               <Eyebrow>Payment</Eyebrow>
@@ -216,8 +222,8 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
               </form>
               <div className="mt-5 border-t border-[#eeebe4] pt-5">
                 {p.status === 'active' && <form action={A.completeProject.bind(null, p.id)}><Submit className={`${btn} w-full`} pending="Closing…" confirm={`Close the project and email ${c.name} that ${money(balance, p.currency)} is due?${p.live_at ? '' : ` This also starts the ${p.support_days}-day support period.`}`}>Close project & request balance</Submit></form>}
-                {p.status === 'completed' && p.pay_claimed_at && <p className="mb-3 border border-[#5377b6] bg-[#eef2f9] p-3 text-[14px]">{c.name} says the balance is paid ({ago(p.pay_claimed_at)}). Check and confirm below.</p>}
-                {p.status === 'completed' && <form action={A.markPaid.bind(null, p.id)}><Submit className={`${btn} w-full`} confirm="Mark the balance as received?">Mark balance received</Submit></form>}
+                {p.status === 'completed' && p.pay_claimed_at && <p className="mb-3 border border-[#5377b6] bg-[#eef2f9] p-3 text-[14px]">{c.name} says the balance is paid ({ago(p.pay_claimed_at)}). Check your account, then confirm below. Support ({p.support_days} days) starts when you do.</p>}
+                {p.status === 'completed' && <form action={A.markPaid.bind(null, p.id)}><Submit className={`${btn} w-full`} confirm={`Payment verified? This starts ${p.support_days} days of support and emails ${c.name}.`}>Payment verified · start support</Submit></form>}
                 {p.status !== 'active' && <form action={A.reopenProject.bind(null, p.id)} className="mt-3 text-center"><Submit className={small}>Reopen project</Submit></form>}
               </div>
             </Card>
@@ -290,6 +296,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
             <form action={A.deleteProject.bind(null, p.id)} className="text-center"><Submit className="font-mono text-[10px] uppercase tracking-[.14em] text-[#bbb] hover:text-[#e5322d]" confirm="Delete this project, all its pages, comments and images permanently? This cannot be undone.">Delete project permanently</Submit></form>
           </aside>
         </div>
+        )}
       </div>
     </div>
   );

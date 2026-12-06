@@ -111,18 +111,18 @@ export function activityEmail(client: string, project: string, what: string, det
 }
 
 /** to the client: project closed, balance due */
-export function completionEmail(clientName: string, project: string, balance: string, note: string, link: string, live?: string | null, support?: { days: number; until: string } | null) {
+export function completionEmail(clientName: string, project: string, balance: string, note: string, link: string, live?: string | null, supportDays?: number) {
   const first = esc(clientName.split(' ')[0] || clientName);
   const body = `
     ${eyebrow('Project complete')}
     ${headline(`${esc(project)} is done, ${first}.`, 'Thank you for building with me.')}
-    <p style="margin:0 0 18px;font-size:16px;line-height:1.7;color:#4a4a4a">Everything has been delivered. To wrap up, please clear the remaining balance below.</p>
+    <p style="margin:0 0 18px;font-size:16px;line-height:1.7;color:#4a4a4a">Everything has been delivered. To wrap up, please clear the remaining balance below. Your project page has a QR code to pay in seconds.</p>
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
       ${row('Balance due', `<b style="font-size:20px">${esc(balance)}</b>`)}
       ${note ? row('How to pay', esc(note).replace(/\n/g, '<br>')) : ''}
-      ${support ? row('Support', `${support.days} days, until ${esc(support.until)}. Report issues or ask for small changes through your project link.`) : ''}
+      ${supportDays ? row('Support', `${supportDays} days of support (fixes and small changes) start once the payment is confirmed.`) : ''}
     </table>
-    <div style="margin-top:30px">${live ? button(live, 'Visit your site ↗') : ''}${button(link, 'Open your project', !live)}</div>`;
+    <div style="margin-top:30px">${button(link, 'Pay the balance ↗')}${live ? button(live, 'Visit your site', false) : ''}</div>`;
   return shell('Your project is complete', body, 'Questions about the payment? Just reply to this email.');
 }
 

@@ -31,7 +31,7 @@ export default async function Portal({ params, searchParams }: { params: Promise
   const { project: p, client: c, urls } = d;
   const { data: acts } = await db().from('activity').select('id,kind,detail,seen').eq('project_id', p.id).eq('actor', 'admin').in('kind', CLIENT_KINDS).order('created_at', { ascending: false }).limit(25);
   const notifs = (acts || []).map(a => ({ a, t: clientText(a) })).filter(x => x.t && !(p.hidden_tabs || []).includes(x.t.tab))
-    .map(({ a, t }) => ({ id: a.id, text: t!.text, href: t!.tab, unread: !a.seen }));
+    .map(({ a, t }) => ({ id: a.id, text: t!.text, href: t!.tab, unread: !a.seen, reply: a.kind === 'message' }));
   // closing the project shows the balance with a QR: your uploaded one, or one made from the UPI ID
   const due = Number(p.total_amount) - Number(p.advance_paid);
   let checkout: PortalData['checkout'] = null;
@@ -47,7 +47,7 @@ export default async function Portal({ params, searchParams }: { params: Promise
   const data: PortalData = {
     token, projectId: p.id, notifs, checkout, tab: tab || 'overview',
     name: p.name, client: c.name, first: c.name.split(' ')[0],
-    support: p.live_at && p.support_until ? { until: day(p.support_until), left: daysLeft(p.support_until), days: p.support_days } : null, email: SITE.email, live: p.live_url, status: p.status,
+    supportDays: p.support_days, support: p.status === 'paid' && p.support_until ? { until: day(p.support_until), left: daysLeft(p.support_until), days: p.support_days } : null, email: SITE.email, live: p.live_url, status: p.status,
     hidden: p.hidden_tabs || [], launch: p.launch_date ? day(p.launch_date) : null,
     pay: { total: money(Number(p.total_amount), p.currency), paid: money(Number(p.advance_paid), p.currency), due: money(Number(p.total_amount) - Number(p.advance_paid), p.currency), note: p.status === 'completed' ? p.payment_note : null },
     items: d.items.map(i => ({
@@ -56,7 +56,7 @@ export default async function Portal({ params, searchParams }: { params: Promise
       thread: d.comments.filter(x => x.item_id === i.id).map(x => ({ id: x.id, author: x.author, body: x.body, files: files(x.attachments) })),
     })),
     brief: p.brief || {}, briefStatus: p.brief_status, briefFiles: files(Array.isArray(p.brief?.files) ? (p.brief.files as string[]) : []),
-    messages: d.messages.map(m => ({ id: m.id, author: m.author, body: m.body, refs: m.refs || [], date: day(m.created_at), files: files(m.attachments), unread: m.author === 'admin' && !m.seen })),
+    messages: d.messages.map(m => ({ id: m.id, author: m.author, body: m.body, refs: m.refs || [], reply: m.reply_to, date: day(m.created_at), files: files(m.attachments), unread: m.author === 'admin' && !m.seen })),
     requests: d.requests.map(r => ({ id: r.id, title: r.title, description: r.description, due: r.due_date ? day(r.due_date) : null, status: r.status, response: r.response, files: files(r.attachments) })),
     updates: d.updates.map(u => ({ id: u.id, title: u.title, body: u.body, date: day(u.created_at) })),
   };

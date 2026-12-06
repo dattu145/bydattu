@@ -7,7 +7,7 @@ export function adminText(a: A, client: string) {
   const t: Record<string, string> = {
     approved: `${client} approved ${d}`, changes: `${client} asked for changes on ${d}`, commented: `${client} commented on ${d}`,
     delivered: `${client} sent ${d}`, brief: `${client} sent the project brief`, call: `${client} wants to discuss the brief in person`,
-    mention: `${client} mentioned ${a.detail || ''}`, message: `${client} sent a message`, paying: `${client} says the balance is paid ${d}`,
+    mention: `${client} mentioned ${a.detail || ''}`, message: a.detail ? `${client}: ${a.detail}` : `${client} sent a message`, paying: `${client} says the balance is paid ${d}`,
   };
   return t[a.kind];
 }
@@ -20,11 +20,11 @@ export function clientText(a: A): { text: string; tab: string } | null {
     case 'submitted': return { text: `Ready for your review: ${d}`, tab: 'pages' };
     case 'requested': return { text: `Needed from you: ${d}`, tab: 'needed' };
     case 'update': return { text: `New update: ${d}`, tab: 'overview' };
-    case 'message': return { text: 'New message from Dattu', tab: 'chat' };
+    case 'message': return { text: d ? `Dattu: ${d}` : 'New message from Dattu', tab: 'chat' };
     case 'live': return { text: 'Your site is live 🎉', tab: 'overview' };
     case 'completed': return { text: 'Your project is complete', tab: 'overview' };
     case 'extended': return { text: `Support extended (${d})`, tab: 'overview' };
-    case 'paid': return { text: 'Payment received, thank you!', tab: 'overview' };
+    case 'paid': return { text: `Payment received, thank you! Support is on (${d})`, tab: 'overview' };
     case 'replied': return { text: `Dattu replied on ${d}`, tab: 'pages' };
     default: return null;
   }

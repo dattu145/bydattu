@@ -5,6 +5,7 @@ import Live from '@/components/ui/Live';
 import Bell, { type Notif } from '@/components/ui/Bell';
 import { Att, Card, Eyebrow, Logo, Pill, btn, btnGhost, input, label } from '@/app/studio/ui';
 import BriefWizard from './BriefWizard';
+import ChatComposer, { Quote, ReplyBtn, flash, type Opt, type ReplyTarget } from '@/components/ui/ChatComposer';
 import RequestCard from './RequestCard';
 import type { BriefData } from '@/lib/brief';
 import { readClientNotifs, approveItem, clientComment, clientMessage, answerRequest, recordVisit, markChatSeen, claimPaid } from './actions';
@@ -13,12 +14,12 @@ type F = { path: string; url: string };
 type Item = { id: string; title: string; kind: string; status: string; description: string | null; preview_url: string | null; media: F[]; due: string | null; thread: { id: string; author: 'admin' | 'client'; body: string; files: F[] }[] };
 export type PortalData = {
   token: string; projectId: string; notifs: Notif[]; tab: string; name: string; client: string; support: { until: string; left: number; days: number } | null; first: string; email: string; live: string | null; status: string;
-  launch: string | null; hidden: string[];
+  launch: string | null; hidden: string[]; supportDays: number;
   brief: BriefData; briefStatus: 'todo' | 'draft' | 'submitted' | 'call'; briefFiles: F[];
   pay: { total: string; paid: string; due: string; note: string | null };
   checkout: { due: string; upiId: string | null; upi: string | null; qr: string | null; svg: string | null; note: string | null; claimed: boolean } | null;
   items: Item[];
-  messages: { id: string; author: 'admin' | 'client'; body: string; refs: string[]; date: string; files: F[]; unread: boolean }[];
+  messages: { id: string; author: 'admin' | 'client'; body: string; refs: string[]; reply: string | null; date: string; files: F[]; unread: boolean }[];
   requests: { id: string; title: string; description: string | null; due: string | null; status: string; response: string | null; files: F[] }[];
   updates: { id: string; title: string; body: string | null; date: string }[];
 };
@@ -116,91 +117,19 @@ function ItemCard({ token, item, highlight, focus }: { token: string; item: Item
 }
 
 /* ───────── chat ───────── */
-type Opt = { ref: string; label: string; kind: string };
 const mentionOptions = (d: PortalData): Opt[] => [
   ...d.items.map(i => ({ ref: `item:${i.id}`, label: i.title, kind: i.kind === 'feature' ? 'Feature' : 'Page' })),
   ...d.requests.map(r => ({ ref: `req:${r.id}`, label: r.title, kind: 'Needed' })),
   ...(d.hidden.includes('brief') ? [] : [{ ref: 'brief', label: 'Brief', kind: 'Brief' }]),
 ];
 
-/** chat box with @mentions: type @ to point at a page, feature, request or the brief */
-function ChatComposer({ token, options }: { token: string; options: Opt[] }) {
-  const [text, setText] = useState(''), [refs, setRefs] = useState<Opt[]>([]);
-  const [q, setQ] = useState<string | null>(null), [hi, setHi] = useState(0);
-  const [names, setNames] = useState<string[]>([]), [err, setErr] = useState('');
-  const [pending, start] = useTransition();
-  const ta = useRef<HTMLTextAreaElement>(null), form = useRef<HTMLFormElement>(null);
-  const list = q === null ? [] : options.filter(o => !refs.some(r => r.ref === o.ref) && o.label.toLowerCase().includes(q.toLowerCase())).slice(0, 6);
-
-  const onChange = (v: string) => {
-    setText(v);
-    const pos = ta.current?.selectionStart ?? v.length;
-    const m = /(?:^|\s)@([^@\n]{0,30})$/.exec(v.slice(0, pos));
-    setQ(m ? m[1] : null); setHi(0);
-  };
-  const pick = (o: Opt) => {
-    const pos = ta.current?.selectionStart ?? text.length;
-    const before = text.slice(0, pos).replace(/@([^@\n]{0,30})$/, `@${o.label} `);
-    setText(before + text.slice(pos)); setRefs(r => [...r, o]); setQ(null);
-    setTimeout(() => ta.current?.focus(), 0);
-  };
-  const submit = (fd: FormData) => start(async () => {
-    setErr('');
-    refs.forEach(r => fd.append('ref', r.ref));
-    try {
-      const r = await clientMessage(token, fd);
-      if (r && !r.ok) { setErr(r.error || 'Could not send.'); return; }
-      setText(''); setRefs([]); setNames([]); form.current?.reset();
-    } catch { setErr('Could not send. Please try again.'); }
-  });
-
-  return (
-    <form ref={form} action={submit} className="relative">
-      {list.length > 0 && (
-        <div className="absolute bottom-full left-0 z-20 mb-2 w-full max-w-[380px] border-2 border-[#141414] bg-white py-1 shadow-[5px_5px_0_#5377b6]">
-          <p className="px-3 pb-1 pt-1.5 font-mono text-[10px] uppercase tracking-[.16em] text-[#999]">Mention</p>
-          {list.map((o, i) => (
-            <button key={o.ref} type="button" onMouseDown={e => { e.preventDefault(); pick(o); }} onMouseEnter={() => setHi(i)}
-              className={`flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-[14px] ${i === hi ? 'bg-[#eef2f9]' : ''}`}>
-              <span className="truncate">{o.label}</span><span className="shrink-0 font-mono text-[10px] uppercase tracking-[.12em] text-[#999]">{o.kind}</span>
-            </button>
-          ))}
-        </div>
-      )}
-      {refs.length > 0 && <div className="mb-2 flex flex-wrap gap-1.5">{refs.map(r => (
-        <span key={r.ref} className="inline-flex items-center gap-1 rounded-full bg-[#dfe6f3] px-2.5 py-1 text-[12px] font-medium text-[#33558f]">@ {r.label}
-          <button type="button" onClick={() => setRefs(x => x.filter(y => y.ref !== r.ref))} className="ml-0.5 text-[#33558f]/60 hover:text-[#33558f]" aria-label="Remove">×</button></span>
-      ))}</div>}
-      <textarea ref={ta} name="body" rows={2} value={text} onChange={e => onChange(e.target.value)}
-        placeholder="Write a message…  Type @ to mention a page or request"
-        className={input}
-        onKeyDown={e => {
-          if (list.length) {
-            if (e.key === 'ArrowDown') { e.preventDefault(); setHi(h => (h + 1) % list.length); return; }
-            if (e.key === 'ArrowUp') { e.preventDefault(); setHi(h => (h - 1 + list.length) % list.length); return; }
-            if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); pick(list[hi]); return; }
-            if (e.key === 'Escape') { setQ(null); return; }
-          }
-          if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); form.current?.requestSubmit(); }
-        }} />
-      <div className="mt-2 flex flex-wrap items-center gap-3">
-        <button type="button" onClick={() => { const v = text + (text && !/\s$/.test(text) ? ' @' : '@'); setText(v); setQ(''); ta.current?.focus(); }}
-          className="font-mono text-[11px] uppercase tracking-[.14em] text-[#6b6b6b] hover:text-[#141414]">@ Mention</button>
-        <label className="cursor-pointer font-mono text-[11px] uppercase tracking-[.14em] text-[#6b6b6b] hover:text-[#141414]">
-          + Attach<input type="file" name="files" accept="image/*,application/pdf" multiple className="hidden" onChange={e => setNames([...(e.target.files || [])].map(f => f.name))} />
-        </label>
-        {names.length > 0 && <span className="text-[12px] text-[#5377b6]">{names.length} file{names.length > 1 ? 's' : ''}</span>}
-        <button disabled={pending} className={`${btn} ml-auto`}>{pending ? 'Sending…' : 'Send'}</button>
-      </div>
-      {err && <p className="mt-2 text-[14px] text-[#e5322d]">{err}</p>}
-    </form>
-  );
-}
-
 function Chat({ d, open }: { d: PortalData; open: (ref: string) => void }) {
   const options = mentionOptions(d);
   const name = (r: string) => options.find(o => o.ref === r)?.label;
   const [day, setDay] = useState('all');
+  const [reply, setReply] = useState<ReplyTarget>(null);
+  const byId = (id: string | null) => (id ? d.messages.find(x => x.id === id) : undefined);
+  const who = (a: string) => (a === 'client' ? 'You' : 'Dattu');
   useEffect(() => { if (d.messages.some(m => m.unread)) markChatSeen(d.token); }, [d.messages, d.token]);
   const dates = [...new Set(d.messages.map(m => m.date))];
   const list = day === 'all' ? d.messages : d.messages.filter(m => m.date === day);
@@ -222,9 +151,11 @@ function Chat({ d, open }: { d: PortalData; open: (ref: string) => void }) {
           return (
             <div key={m.id}>
               {sep && <p className="my-4 text-center font-mono text-[10px] uppercase tracking-[.18em] text-[#999]">{m.date}</p>}
-              <div className={`mb-2.5 max-w-[85%] ${m.author === 'client' ? 'ml-auto text-right' : ''}`}>
-                <div className={`inline-block px-4 py-2.5 text-left text-[15px] leading-relaxed ${m.author === 'client' ? 'bg-[#141414] text-white' : 'bg-[#eef2f9]'}`}>
-                  {m.body && <p className="whitespace-pre-wrap">{m.body}</p>}<Files files={m.files} />
+              <div className={`mb-2.5 flex max-w-[85%] ${m.author === 'client' ? 'ml-auto justify-end' : ''}`}>
+                <div id={`msg-${m.id}`} className={`group relative inline-block px-4 py-2.5 text-left text-[15px] leading-relaxed ${m.author === 'client' ? 'bg-[#141414] text-white' : 'bg-[#eef2f9]'}`}>
+                  <ReplyBtn side={m.author === 'client' ? 'left' : 'right'} onClick={() => { setReply({ id: m.id, who: who(m.author), body: m.body }); setDay('all'); }} />
+                  {byId(m.reply) && <Quote who={who(byId(m.reply)!.author)} body={byId(m.reply)!.body} dark={m.author === 'client'} onClick={() => flash(m.reply!)} />}
+                  {m.body && <p className="whitespace-pre-wrap break-words">{m.body}</p>}<Files files={m.files} />
                   {m.refs.length > 0 && <div className="mt-2 flex flex-wrap gap-1.5">{m.refs.map(r => name(r) && (
                     <button key={r} type="button" onClick={() => open(r)} className={`rounded-full px-2.5 py-1 text-[12px] font-medium transition ${m.author === 'client' ? 'bg-white/15 text-white hover:bg-white/25' : 'bg-white text-[#33558f] hover:bg-[#dfe6f3]'}`}>@ {name(r)} →</button>
                   ))}</div>}
@@ -235,7 +166,7 @@ function Chat({ d, open }: { d: PortalData; open: (ref: string) => void }) {
         })}
         {day !== 'all' && <button onClick={() => setDay('all')} className="mt-2 font-mono text-[11px] uppercase tracking-[.14em] text-[#5377b6]">Show all dates</button>}
       </div>
-      {day === 'all' && <div className="border-t border-[#eeebe4] p-4"><ChatComposer token={d.token} options={options} /></div>}
+      {day === 'all' && <div className="border-t border-[#eeebe4] p-4"><ChatComposer options={options} placeholder="Write a message…  Type @ to mention a page or request" reply={reply} clearReply={() => setReply(null)} send={fd => clientMessage(d.token, fd)} /></div>}
     </Card>
   );
 }
@@ -276,6 +207,30 @@ export default function PortalApp({ d }: { d: PortalData }) {
     <section><h2 className="text-[26px] font-medium tracking-[-.03em] md:text-[30px]">{title}</h2>{sub && <p className="mb-5 mt-1 text-[15px] text-[#6b6b6b]">{sub}</p>}{!sub && <div className="mb-5" />}{children}</section>
   );
 
+  // project closed: only the payment screen until the balance is confirmed
+  if (d.status === 'completed') return (
+    <div className="min-h-[100svh] bg-[#f3f1ec] text-[#141414]">
+      <header className="border-b border-[#e2ded5]">
+        <div className="mx-auto flex h-14 max-w-[760px] items-center justify-between px-5 md:h-16 md:px-8"><Logo /><Live topic={`p-${d.projectId}`} /></div>
+      </header>
+      <div className="mx-auto max-w-[760px] space-y-8 px-5 py-8 md:px-8 md:py-12">
+        <div>
+          <Eyebrow>Prepared for {d.client}</Eyebrow>
+          <h1 className="text-[34px] font-medium leading-[1.04] tracking-[-.045em] md:text-[52px]">{d.name} is done<span className="font-light text-[#5377b6]">.</span></h1>
+          <p className="mt-3 text-[16px] leading-relaxed text-[#555]">Thank you for building with me, {d.first}. To wrap up, please clear the remaining balance.</p>
+        </div>
+        {d.checkout ? <Checkout token={d.token} c={d.checkout} /> : <Card className="p-6"><p className="text-[16px]">Balance due: <b>{d.pay.due}</b>. I&apos;ll share payment details shortly.</p></Card>}
+        <div className="border-l-[3px] border-[#5377b6] bg-white px-5 py-4 text-[15px] leading-relaxed text-[#444]">
+          <b className="text-[#141414]">Support starts after payment.</b> Once I confirm the payment, your project page opens again with <b>{d.supportDays} days of support</b> for fixes and small changes. Without it, support isn&apos;t available.
+        </div>
+        <div className="flex flex-col gap-2 text-[14px] text-[#6b6b6b] sm:flex-row sm:justify-between">
+          {d.live && <a href={d.live} target="_blank" rel="noreferrer" className="text-[#5377b6]">View your site ↗</a>}
+          <span>Questions? <a href={`mailto:${d.email}`} className="text-[#5377b6]">{d.email}</a></span>
+        </div>
+      </div>
+    </div>
+  );
+
   return (
     <div className="min-h-[100svh] bg-[#f3f1ec] text-[#141414]">
       <header className="sticky top-0 z-20 border-b border-[#e2ded5] bg-[#f3f1ec]/92 backdrop-blur">
@@ -284,6 +239,7 @@ export default function PortalApp({ d }: { d: PortalData }) {
           <div className="flex items-center gap-3">
             <Live topic={`p-${d.projectId}`} />
             <Bell items={d.notifs} unread={d.notifs.filter(n => n.unread).length} onRead={() => readClientNotifs(d.token)}
+              onReply={(text: string) => { const fd = new FormData(); fd.set('body', text); return clientMessage(d.token, fd); }}
               onPick={n => { if (n.href === 'needed') { go('overview'); setTimeout(() => document.getElementById('needed')?.scrollIntoView({ behavior: 'smooth' }), 150); } else go(n.href as Tab); }} />
           </div>
         </div>
@@ -306,13 +262,13 @@ export default function PortalApp({ d }: { d: PortalData }) {
 
           {d.support && (
             <Card className="p-6 md:p-8">
-              <Eyebrow>Your site is live 🎉</Eyebrow>
+              <Eyebrow>Paid in full · support is on</Eyebrow>
               <p className="text-[24px] font-medium leading-[1.15] tracking-[-.03em] md:text-[28px]">Support until {d.support.until} <span className="font-light text-[#5377b6]">· {d.support.left} {d.support.left === 1 ? 'day' : 'days'} left</span></p>
               <p className="mt-2 text-[15px] leading-relaxed text-[#555]">For the {d.support.days}-day support period, report any issue or ask for small changes here{d.hidden.includes('chat') ? '' : ' in the chat'}. This link closes when the support period ends.</p>
             </Card>
           )}
           {d.status === 'completed' && (d.checkout ? <Checkout token={d.token} c={d.checkout} /> : <Card className="p-6 md:p-8"><Eyebrow>Project complete</Eyebrow><p className="text-[24px] font-medium tracking-[-.03em]">Everything is delivered. Thank you, {d.first}.</p></Card>)}
-          {d.status === 'paid' && <Card className="p-6 md:p-8"><Eyebrow>Delivered</Eyebrow><p className="text-[24px] font-medium tracking-[-.03em]">All done and fully paid. Thank you, {d.first}.</p></Card>}
+          {d.status === 'paid' && !d.support && <Card className="p-6 md:p-8"><Eyebrow>Delivered</Eyebrow><p className="text-[24px] font-medium tracking-[-.03em]">All done and fully paid. Thank you, {d.first}.</p></Card>}
 
 
           {(briefDue || review.length > 0 || openReq.length > 0 || unread > 0) && (
@@ -401,7 +357,7 @@ function Checkout({ token, c }: { token: string; c: NonNullable<PortalData['chec
   const hasQr = !!(c.qr || c.svg);
   return (
     <Card className="p-5 sm:p-6 md:p-8">
-      <Eyebrow>Project complete · balance due</Eyebrow>
+      <Eyebrow>Balance due</Eyebrow>
       <div className="flex flex-col gap-6 sm:flex-row sm:items-start">
         <div className="min-w-0 flex-1">
           <p className="text-[34px] font-medium leading-none tracking-[-.04em] sm:text-[40px]">{c.due}</p>

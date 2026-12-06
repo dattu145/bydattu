@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { signOut, readAdminNotifs } from './actions';
+import { signOut, readAdminNotifs, replyFromNotif } from './actions';
 import { Logo } from './ui';
 import Bell, { type Notif } from '@/components/ui/Bell';
 import { db } from '@/lib/supabase/admin';
@@ -16,14 +16,14 @@ export default async function Header() {
   const { data: clients } = projs?.length ? await db().from('clients').select('id,name').in('id', projs.map(p => p.client_id)) : { data: [] as { id: string; name: string }[] };
   const items: Notif[] = (acts || []).map(a => {
     const p = projs?.find(x => x.id === a.project_id), c = clients?.find(x => x.id === p?.client_id);
-    return { id: a.id, text: adminText(a, c?.name.split(' ')[0] || 'Client') || a.kind, sub: `${p?.name || ''} · ${stamp(a.created_at)}`, href: `/studio/project/${a.project_id}${a.kind === 'message' || a.kind === 'mention' ? '#chat' : a.kind === 'delivered' ? '#requests' : a.kind === 'brief' || a.kind === 'call' ? '#brief' : ''}`, unread: !a.seen };
+    return { id: a.id, text: adminText(a, c?.name.split(' ')[0] || 'Client') || a.kind, sub: `${p?.name || ''} · ${stamp(a.created_at)}`, href: `/studio/project/${a.project_id}${a.kind === 'message' || a.kind === 'mention' ? '?view=chat' : a.kind === 'delivered' ? '#requests' : a.kind === 'brief' || a.kind === 'call' ? '#brief' : ''}`, unread: !a.seen, reply: a.kind === 'message' || a.kind === 'mention' };
   });
   return (
     <header className="sticky top-0 z-20 border-b border-[#e2ded5] bg-[#f3f1ec]/90 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-[1200px] items-center justify-between px-5 md:px-8">
         <Link href="/studio" className="flex items-center gap-3"><Logo /><span className="hidden font-mono text-[10px] uppercase tracking-[.22em] text-[#6b6b6b] sm:inline">/ studio</span></Link>
         <div className="flex items-center gap-4">
-          <Bell items={items} unread={count || 0} onRead={readAdminNotifs} topic="studio-all" />
+          <Bell items={items} unread={count || 0} onRead={readAdminNotifs} onReply={replyFromNotif} topic="studio-all" />
           <form action={signOut}><button className="font-mono text-[11px] uppercase tracking-[.18em] text-[#6b6b6b] hover:text-[#141414]">Sign out</button></form>
         </div>
       </div>

@@ -40,7 +40,11 @@ export default async function Studio() {
     return { total: its.length, approved: its.filter(i => i.status === 'approved').length, review: its.filter(i => i.status === 'review').length, changes: its.filter(i => i.status === 'changes').length };
   };
   const active = (projects || []).filter(p => p.status === 'active');
-  const due = (projects || []).filter(p => p.status === 'completed').reduce((a, p) => a + Number(p.total_amount) - Number(p.advance_paid), 0);
+  // money: Balance due = closed and asked to pay; Outstanding = everything not yet collected, closed or not
+  const owe = (p: Project) => Math.max(0, Number(p.total_amount) - Number(p.advance_paid));
+  const dueList = (projects || []).filter(p => p.status === 'completed' && owe(p) > 0);
+  const outList = (projects || []).filter(p => p.status !== 'paid' && p.status !== 'archived' && owe(p) > 0);
+  const sum = (l: Project[]) => l.reduce((a, p) => a + owe(p), 0);
   const newLeads = (leads || []).filter(l => l.status === 'new').length;
 
   return (
@@ -50,11 +54,28 @@ export default async function Studio() {
         <div className="flex items-center justify-between"><Eyebrow>Overview</Eyebrow><Live topic="studio-all" /></div>
         <h1 className="mb-8 text-[40px] font-medium leading-[1] tracking-[-.04em] md:text-[56px]">Studio<span className="font-light text-[#5377b6]">.</span></h1>
 
-        <div className="mb-12 grid grid-cols-2 border-l border-t border-[#d9d4c9] md:grid-cols-4">
-          {[['Active projects', active.length], ['New leads', newLeads], ['Unread', Object.values(unreadBy).reduce((a, b) => a + b, 0)], ['Balance due', money(due)]].map(([k, v]) => (
+        <div className="mb-12 grid grid-cols-2 border-l border-t border-[#d9d4c9] sm:grid-cols-3 lg:grid-cols-5">
+          {([['Active projects', active.length], ['New leads', newLeads], ['Unread', Object.values(unreadBy).reduce((a, b) => a + b, 0)]] as const).map(([k, v]) => (
             <div key={k} className="border-b border-r border-[#d9d4c9] p-5">
               <p className={label}>{k}</p>
               <p className="text-[28px] font-medium tracking-[-.03em] md:text-[34px]">{v}</p>
+            </div>
+          ))}
+          {([['Outstanding', outList, 'Not collected yet'], ['Balance due', dueList, 'Closed, awaiting payment']] as const).map(([k, list, hint]) => (
+            <div key={k} tabIndex={0} className="group relative border-b border-r border-[#d9d4c9] p-5 outline-none focus-within:bg-white hover:bg-white">
+              <p className={label}>{k}</p>
+              <p className="text-[28px] font-medium tracking-[-.03em] md:text-[34px]">{money(sum(list))}</p>
+              <p className="mt-1 font-mono text-[10px] text-[#999]">{list.length ? `${list.length} client${list.length > 1 ? 's' : ''} · ${hint.toLowerCase()}` : hint}</p>
+              {list.length > 0 && (
+                <div className="invisible absolute right-0 top-full z-30 w-[min(280px,80vw)] border-2 border-[#141414] bg-white py-1 opacity-0 shadow-[5px_5px_0_#5377b6] transition group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100">
+                  {list.map(p => (
+                    <Link key={p.id} href={`/studio/project/${p.id}`} className="flex items-center justify-between gap-3 px-4 py-2.5 text-[14px] hover:bg-[#f3f1ec]">
+                      <span className="min-w-0"><span className="block truncate font-medium">{cById[p.client_id]?.name}</span><span className="block truncate text-[12px] text-[#6b6b6b]">{p.name}{p.pay_claimed_at ? ' · says paid' : ''}</span></span>
+                      <span className="shrink-0">{money(owe(p), p.currency)}</span>
+                    </Link>
+                  ))}
+                </div>
+              )}
             </div>
           ))}
         </div>
@@ -87,7 +108,7 @@ export default async function Studio() {
                 const s = stats(p.id), c = cById[p.client_id], pct = s.total ? Math.round((s.approved / s.total) * 100) : 0;
                 return (
                   <div key={p.id} className="relative border border-[#d9d4c9] bg-white transition hover:border-[#141414] hover:shadow-[5px_5px_0_#5377b6]">
-                  <div className="absolute right-3 top-3 z-10"><ProjectMenu id={p.id} name={p.name} link={`${siteUrl()}/p/${p.token}`} active={p.token_active} live={!!p.live_at} open={linkOpen(p)} /></div>
+                  <div className="absolute right-3 top-3 z-10"><ProjectMenu id={p.id} name={p.name} link={`${siteUrl()}/p/${p.token}`} active={p.token_active} live={p.status === 'paid'} open={linkOpen(p)} /></div>
                   <Link href={`/studio/project/${p.id}`} className="group block p-5">
                     <div className="mb-3 flex items-start justify-between gap-3 pr-10">
                       <div className="min-w-0"><p className="truncate text-[19px] font-medium tracking-[-.02em]">{p.name}</p><p className="truncate text-[14px] text-[#6b6b6b]">{c?.name}{c?.company ? ` · ${c.company}` : ''}</p></div>
@@ -101,7 +122,8 @@ export default async function Studio() {
                       {unreadBy[p.id] > 0 && <span className="text-[#e5322d]">● {unreadBy[p.id]} new</span>}
                       {gotBy[p.id] > 0 && <span className="text-[#5377b6]">{gotBy[p.id]} file(s) received</span>}
                       {p.client_last_seen && <span>seen {ago(p.client_last_seen)}</span>}
-                      {p.live_at && p.support_until && (linkOpen(p) ? <span className="text-[#2f7d3f]">live · {daysLeft(p.support_until)}d support left</span> : <span className="text-[#e5322d]">support ended</span>)}
+                      {p.status === 'completed' && <span className="text-[#e5322d]">{p.pay_claimed_at ? 'says paid · verify' : 'awaiting payment'}</span>}
+                      {p.status === 'paid' && p.support_until && (linkOpen(p) ? <span className="text-[#2f7d3f]">live · {daysLeft(p.support_until)}d support left</span> : <span className="text-[#e5322d]">support ended</span>)}
                       {!p.token_active && <span className="text-[#e5322d]">link off</span>}
                     </div>
                   </Link>

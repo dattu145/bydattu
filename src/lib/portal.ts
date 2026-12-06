@@ -13,7 +13,7 @@ export const PHASES: { id: Phase; label: string; hint: string }[] = [
   { id: 'review', label: 'Review', hint: 'Your feedback and final polish' },
   { id: 'launch', label: 'Launch', hint: 'Live on your domain' },
 ];
-export type Message = { id: string; project_id: string; author: 'admin' | 'client'; body: string; attachments: string[]; refs: string[]; seen: boolean; created_at: string };
+export type Message = { id: string; project_id: string; author: 'admin' | 'client'; body: string; attachments: string[]; refs: string[]; reply_to: string | null; seen: boolean; created_at: string };
 export type Req = { id: string; project_id: string; title: string; description: string | null; due_date: string | null; status: 'open' | 'submitted' | 'done'; response: string | null; attachments: string[]; submitted_at: string | null; created_at: string };
 export type Activity = { id: string; project_id: string; actor: 'admin' | 'client' | 'system'; kind: string; detail: string | null; created_at: string };
 export type Update = { id: string; project_id: string; title: string; body: string | null; created_at: string };
@@ -108,4 +108,23 @@ export async function signDownloads(paths: string[]) {
     if (data?.signedUrl) out[p] = data.signedUrl;
   }));
   return out;
+}
+
+/** chat extras from a form: @mentions that belong to this project, and a reply_to message from the same project */
+export async function chatExtras(projectId: string, fd: FormData) {
+  const want = fd.getAll('ref').map(String).slice(0, 10);
+  const ids = (k: string) => want.filter(r => r.startsWith(k + ':')).map(r => r.slice(k.length + 1));
+  const none = Promise.resolve({ data: [] as { id: string; title: string }[] });
+  const replyId = String(fd.get('reply_to') || '');
+  const [{ data: its }, { data: rqs }, { data: rep }] = await Promise.all([
+    ids('item').length ? db().from('items').select('id,title').eq('project_id', projectId).in('id', ids('item')) : none,
+    ids('req').length ? db().from('requests').select('id,title').eq('project_id', projectId).in('id', ids('req')) : none,
+    /^[0-9a-f-]{36}$/.test(replyId) ? db().from('messages').select('id').eq('project_id', projectId).eq('id', replyId).maybeSingle() : Promise.resolve({ data: null }),
+  ]);
+  const brief = want.includes('brief');
+  return {
+    refs: [...(its || []).map(i => `item:${i.id}`), ...(rqs || []).map(r => `req:${r.id}`), ...(brief ? ['brief'] : [])],
+    titles: [...(its || []).map(i => i.title), ...(rqs || []).map(r => r.title), ...(brief ? ['Brief'] : [])],
+    reply_to: (rep as { id: string } | null)?.id || null,
+  };
 }
