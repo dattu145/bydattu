@@ -25,7 +25,7 @@ export async function POST(req: Request) {
 
   const lead: Lead = {
     name: clean(b.name, 120), email: clean(b.email, 200), phone: clean(b.phone, 40),
-    type: clean(b.type, 60) || 'Project', budget: clean(b.budget, 60) || 'Not sure yet', message: clean(b.message, 5000),
+    type: clean(b.type, 60) || 'Project', budget: clean(b.budget, 60) || 'Let’s negotiate', message: clean(b.message, 5000),
   };
   if (!lead.name || !lead.message || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(lead.email))
     return NextResponse.json({ ok: false, error: 'Please fill in your name, a valid email and a message.' }, { status: 400 });

@@ -5,7 +5,7 @@ import { SITE } from '@/content/site';
 import confetti from 'canvas-confetti';
 
 const TYPES = ['Website', 'Commerce', 'Software', 'AI system', 'Something else'];
-const BUDGETS = ['Below ₹10k', '₹10k – ₹50k', '₹50k – ₹2L', '₹2L+', 'Not sure yet'];
+const BUDGETS = ['Let’s negotiate', 'Below ₹10k', '₹10k – ₹50k', '₹50k – ₹2L', '₹2L+'];
 const NEXT = [
   ['You write', 'A few lines about the idea is plenty. Links and references help.'],
   ['I reply', 'Within a day, with first thoughts and a few questions.'],
@@ -52,7 +52,7 @@ function useLocalTime(tz: string) {
 
 export default function Contact() {
   const [type, setType] = useState(TYPES[0]);
-  const [budget, setBudget] = useState(BUDGETS[4]);
+  const [budget, setBudget] = useState(BUDGETS[0]);
   const [state, setState] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
   const [err, setErr] = useState(''), [who, setWho] = useState('');
   const time = useLocalTime(SITE.timezone);

@@ -108,7 +108,7 @@ function Hero() {
               </p>
               <div ref={btns} className="flex gap-3 pointer-events-auto">
                 <Link href="/work" data-blobmask="fill" className="whitespace-nowrap rounded-full bg-[#141414] text-[#f3f1ec] px-5 md:px-6 py-2.5 md:py-3 text-[14px] md:text-[15px] hover:bg-[#5377b6] transition-colors">View work →</Link>
-                <Link href="/contact" data-blobmask="stroke" className="whitespace-nowrap rounded-full border border-black/20 text-[#141414] px-5 md:px-6 py-2.5 md:py-3 text-[14px] md:text-[15px] hover:border-black/60 transition-colors">Start a project</Link>
+                <Link href="/contact" data-blobmask="stroke" className="whitespace-nowrap rounded-full border border-black/20 text-[#141414] px-5 md:px-6 py-2.5 md:py-3 text-[14px] md:text-[15px] hover:border-black/60 transition-colors">Let&apos;s connect</Link>
               </div>
             </motion.div>
           </div>
