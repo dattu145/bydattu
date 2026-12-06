@@ -365,13 +365,14 @@ export function PageHeader({ eyebrow, lines, sub, model, children, backdrop = fa
     return () => ctx.revert();
   }, []);
   return (
-    <div ref={ref} className={`relative flex items-end px-6 md:px-[4vw] pt-36 pb-16 overflow-hidden ${model ? 'min-h-[92vh]' : 'min-h-[68vh]'}`}>
+    <div ref={ref} className={`relative flex items-end px-6 md:px-[4vw] pb-16 overflow-hidden ${model ? 'pt-[calc(84px+42svh)] md:pt-36 md:min-h-[92vh]' : 'pt-36 min-h-[68vh]'}`}>
       {model && backdrop && <div className="pointer-events-none absolute inset-0 [mask-image:radial-gradient(75%_80%_at_68%_45%,#000_30%,transparent_80%)]"><Lazy><ContourField /></Lazy></div>}
       {/* paper halo so the contour lines fade out before they reach the model */}
       {model && backdrop && <div className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(ellipse 24% 40% at 71% 47%, #f2f0eb 0%, #f2f0eb 55%, rgba(242,240,235,0) 100%)' }} />}
       {aside}
+      {/* phones: the model sits in its own band under the nav, the title starts below it (no overlap) */}
       {model
-        ? <Lazy className="absolute right-0 top-[4vh] w-full md:w-[58vw] h-[88vh] opacity-60 md:opacity-100"><SketchModel url={model.file} rotation={model.rotation} fit={model.fit ?? 3.2} spin={model.spin ?? 0} keep={model.keep} /></Lazy>
+        ? <Lazy className="absolute right-0 top-[84px] md:top-[4vh] w-full md:w-[58vw] h-[42svh] md:h-[88vh]"><SketchModel url={model.file} rotation={model.rotation} fit={model.fit ?? 3.2} spin={model.spin ?? 0} keep={model.keep} /></Lazy>
         : <div className="pointer-events-none absolute inset-0 [mask-image:linear-gradient(to_bottom,#000_55%,transparent)]"><Lazy><ContourField /></Lazy></div>}
       <div ref={title} className="relative z-10 pointer-events-none max-w-[60rem]">
         <p className="mono text-[11px] uppercase tracking-[.18em] text-black/50 flex items-center gap-4 mb-8"><span className="h-px w-10 bg-black/25" />{eyebrow}</p>
