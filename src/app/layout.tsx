@@ -4,9 +4,8 @@ import '@fontsource-variable/google-sans-flex';
 import '@fontsource/space-mono/400.css';
 import '@fontsource/press-start-2p/400.css';
 import './globals.css';
-import { Nav, Footer, SmoothScroll, Backdrop } from '@/components/ui/Shell';
+import SiteChrome from '@/components/ui/SiteChrome';
 import { SITE } from '@/content/site';
-import PageLoader from '@/components/ui/PageLoader';
 
 
 export const metadata: Metadata = {
@@ -19,13 +18,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" style={{ background: "#f3f1ec" }}>
       <body>
-        <PageLoader />
-        <Backdrop />
-        <SmoothScroll>
-          <Nav />
-          <main>{children}</main>
-          <Footer />
-        </SmoothScroll>
+        <SiteChrome>{children}</SiteChrome>
       </body>
     </html>
   );

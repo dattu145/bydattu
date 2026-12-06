@@ -8,6 +8,8 @@ export default {
   // dev and production builds get separate folders so they never overwrite each other
   distDir: process.env.NODE_ENV === 'production' ? '.next' : '.next-dev',
   transpilePackages: ['three'],
+  // client-portal image uploads go through server actions
+  experimental: { serverActions: { bodySizeLimit: '4mb' } },
   webpack: (config) => {
     config.resolve.alias['@'] = path.join(root, 'src');
     return config;

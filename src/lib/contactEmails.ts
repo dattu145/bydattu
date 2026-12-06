@@ -84,3 +84,43 @@ export function ownerEmail(l: Lead) {
     </div>`;
   return shell(`New request from ${esc(l.name)}`, body, `Sent from the contact form on bydattu. Reply goes straight to ${esc(l.email)}.`);
 }
+
+/* ───────── client portal mails ───────── */
+
+/** to the client: items waiting for their review */
+export function reviewEmail(clientName: string, project: string, items: string[], link: string) {
+  const first = esc(clientName.split(' ')[0] || clientName);
+  const n = items.length;
+  const body = `
+    ${eyebrow(`${n} ${n === 1 ? 'item' : 'items'} to review`)}
+    ${headline(`Hi ${first}, new work is ready.`, esc(project))}
+    <p style="margin:0 0 18px;font-size:16px;line-height:1.7;color:#4a4a4a">Have a look when you get a moment. Approve what you like, or leave a comment (and reference images) on anything you want changed.</p>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0">${items.map((t, i) => row(String(i + 1).padStart(2, '0'), esc(t))).join('')}</table>
+    <div style="margin-top:30px">${button(link, 'Open your project ↗')}</div>`;
+  return shell('New work to review', body, `This link is private to your project. Please don&rsquo;t forward it.`);
+}
+
+/** to the owner: client approved / asked for changes / commented */
+export function activityEmail(client: string, project: string, what: string, detail: string, link: string) {
+  const body = `
+    ${eyebrow('Client activity')}
+    ${headline(`${esc(client)} ${esc(what)}.`, esc(project))}
+    ${detail ? `<div style="margin:0 0 8px;padding:20px;background:${C.stone};border-left:3px solid ${C.blue};font-size:15px;line-height:1.65;color:#222">${esc(detail).replace(/\n/g, '<br>')}</div>` : ''}
+    <div style="margin-top:26px">${button(link, 'Open in studio ↗')}</div>`;
+  return shell('Client activity', body, 'From your bydattu. studio.');
+}
+
+/** to the client: project closed, balance due */
+export function completionEmail(clientName: string, project: string, balance: string, note: string, link: string, live?: string | null) {
+  const first = esc(clientName.split(' ')[0] || clientName);
+  const body = `
+    ${eyebrow('Project complete')}
+    ${headline(`${esc(project)} is done, ${first}.`, 'Thank you for building with me.')}
+    <p style="margin:0 0 18px;font-size:16px;line-height:1.7;color:#4a4a4a">Everything has been delivered. To wrap up, please clear the remaining balance below.</p>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+      ${row('Balance due', `<b style="font-size:20px">${esc(balance)}</b>`)}
+      ${note ? row('How to pay', esc(note).replace(/\n/g, '<br>')) : ''}
+    </table>
+    <div style="margin-top:30px">${live ? button(live, 'Visit your site ↗') : ''}${button(link, 'Open your project', !live)}</div>`;
+  return shell('Your project is complete', body, 'Questions about the payment? Just reply to this email.');
+}

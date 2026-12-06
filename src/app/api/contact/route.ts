@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { clientEmail, ownerEmail, type Lead } from '@/lib/contactEmails';
+import { db } from '@/lib/supabase/admin';
 
 /* Contact form → Brevo: one confirmation to the client, one requirement mail to the owner. */
 
@@ -29,6 +30,12 @@ export async function POST(req: Request) {
   };
   if (!lead.name || !lead.message || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(lead.email))
     return NextResponse.json({ ok: false, error: 'Please fill in your name, a valid email and a message.' }, { status: 400 });
+
+  // keep every lead in Supabase; a database hiccup must never block the emails
+  try {
+    const { error } = await db().from('leads').insert({ name: lead.name, email: lead.email, phone: lead.phone || null, type: lead.type, budget: lead.budget, message: lead.message });
+    if (error) console.error('[contact] lead save', error.message);
+  } catch (e) { console.error('[contact] lead save', e); }
 
   const sender = { email: from, name: process.env.BREVO_SENDER_NAME || 'bydattu.' };
   const owner = process.env.CONTACT_TO_EMAIL || from;
