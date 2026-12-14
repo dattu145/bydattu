@@ -5,6 +5,7 @@ import { requireAdmin, authClient } from '@/lib/supabase/server';
 import { db } from '@/lib/supabase/admin';
 import { uploadImages, files, money, ping, log, chatExtras, type Project, type Client } from '@/lib/portal';
 import { sendMail, siteUrl } from '@/lib/brevo';
+import { sendToSpace } from './brands/actions';
 import { reviewEmail, completionEmail, noticeEmail } from '@/lib/contactEmails';
 
 const s = (fd: FormData, k: string) => String(fd.get(k) ?? '').trim();
@@ -309,7 +310,7 @@ export async function toggleTab(id: string, tab: string, hide: boolean) {
 /** your bell: mark everything clients did as read */
 export async function readAdminNotifs() {
   await requireAdmin();
-  await db().from('activity').update({ seen: true }).eq('actor', 'client').eq('seen', false);
+  await Promise.all(['activity', 'space_activity'].map(t => db().from(t).update({ seen: true }).eq('actor', 'client').eq('seen', false)));
 }
 
 export async function setPhase(id: string, phase: string) {
@@ -378,7 +379,11 @@ export async function deleteRequest(id: string, projectId: string) {
 export async function replyFromNotif(text: string, activityId: string) {
   await requireAdmin();
   const { data: a } = await db().from('activity').select('project_id').eq('id', activityId).maybeSingle();
-  if (!a) return { ok: false, error: 'Project not found.' };
+  if (!a) {
+    // not a project notification: it may be from a brand workspace
+    const { data: w } = await db().from('space_activity').select('space_id').eq('id', activityId).maybeSingle();
+    return w ? sendToSpace(w.space_id, { body: text, files: [], refs: [], replyTo: null }) : { ok: false, error: 'Project not found.' };
+  }
   const fd = new FormData();
   fd.set('project_id', a.project_id); fd.set('body', text);
   return adminMessage(fd);

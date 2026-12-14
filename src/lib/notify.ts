@@ -30,3 +30,17 @@ export function clientText(a: A): { text: string; tab: string } | null {
   }
 }
 export const CLIENT_KINDS = ['submitted', 'requested', 'update', 'message', 'live', 'completed', 'replied', 'extended', 'paid'];
+
+/** brand workspaces: one line per entry, for whichever side reads it */
+export function spaceText(a: A, who: string) {
+  const d = a.detail || '';
+  switch (a.kind) {
+    case 'message': return `${who}: ${d}`;
+    case 'approved': return `${who} approved “${d}”`;
+    case 'changes': return `${who} asked for changes on “${d}”`;
+    case 'review': return `Ready for your review: ${d}`;
+    case 'shared': return `New: ${d}`;
+    case 'numbers': return `Numbers updated: ${d}`;
+    default: return d || a.kind;
+  }
+}
